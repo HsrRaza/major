@@ -107,17 +107,17 @@ export function AssistantChatDrawer({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="surface-card p-4 space-y-3 font-mono text-xs text-[#172033] bg-white border border-[#E2E8F0] shadow-2xl rounded-xl flex flex-col h-[520px]">
+    <div className="surface-card p-4 space-y-3 font-mono text-xs text-[#0F172A] bg-white border border-[#E2E8F0] shadow-2xl rounded-xl flex flex-col h-[520px]">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3 shrink-0">
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-md bg-red-50 border border-red-200 text-[#E5484D] flex items-center justify-center">
-            <Bot className="w-4 h-4 text-[#E5484D]" />
+          <div className="w-7 h-7 rounded-md bg-[#EEF2FF] border border-[#C7D2FE] text-[#4F46E5] flex items-center justify-center">
+            <Bot className="w-4 h-4 text-[#4F46E5]" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <h4 className="font-bold text-[#172033] text-xs uppercase tracking-tight">AI Architect</h4>
-              <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-red-50 text-[#E5484D] border border-red-200 font-bold">
+              <h4 className="font-bold text-[#0F172A] text-xs uppercase tracking-tight">AI Architect</h4>
+              <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-[#EEF2FF] text-[#4F46E5] border border-[#C7D2FE] font-bold">
                 RAG
               </span>
             </div>
@@ -131,14 +131,14 @@ export function AssistantChatDrawer({ onClose }: { onClose: () => void }) {
         <div className="flex items-center gap-1">
           <button
             onClick={clearMessages}
-            className="p-1 rounded text-[#94A3B8] hover:text-[#172033] hover:bg-[#F1F5F9] transition-colors"
+            className="p-1 rounded text-[#94A3B8] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors"
             title="Clear conversation"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={onClose}
-            className="p-1 rounded text-[#94A3B8] hover:text-[#172033] hover:bg-[#F1F5F9] transition-colors"
+            className="p-1 rounded text-[#94A3B8] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -147,8 +147,8 @@ export function AssistantChatDrawer({ onClose }: { onClose: () => void }) {
 
       {/* Repository Context Badge */}
       <div className="px-2.5 py-1.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between text-xs shrink-0 text-[#64748B]">
-        <span className="truncate">Context: <strong className="text-[#172033]">{activeRepo?.name || 'Workspace'}</strong></span>
-        <span className="text-[10px] text-[#E5484D] font-mono font-bold">{Object.keys(activeRepo?.files || {}).length} files</span>
+        <span className="truncate">Context: <strong className="text-[#0F172A]">{activeRepo?.name || 'Workspace'}</strong></span>
+        <span className="text-[10px] text-[#4F46E5] font-mono font-bold">{Object.keys(activeRepo?.files || {}).length} files</span>
       </div>
 
       {/* Messages Scroll Area */}
@@ -165,8 +165,8 @@ export function AssistantChatDrawer({ onClose }: { onClose: () => void }) {
               <div
                 className={`p-3 rounded-lg text-xs leading-relaxed max-w-[88%] whitespace-pre-wrap ${
                   isUser
-                    ? 'bg-[#FFF1F2] border border-[#FECDD3] border-l-2 border-l-[#E5484D] text-[#172033] shadow-xs'
-                    : 'bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] shadow-2xs font-sans'
+                    ? 'bg-[#EEF2FF] border border-[#C7D2FE] border-l-2 border-l-[#4F46E5] text-[#0F172A] shadow-xs'
+                    : 'bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] shadow-2xs font-sans'
                 }`}
               >
                 {m.text}
@@ -174,7 +174,7 @@ export function AssistantChatDrawer({ onClose }: { onClose: () => void }) {
 
               {m.citedFiles && m.citedFiles.length > 0 && (
                 <div className="flex items-center gap-1.5 text-[10px] text-[#64748B] pl-1 font-mono">
-                  <FileCode className="w-3 h-3 text-[#E5484D]" />
+                  <FileCode className="w-3 h-3 text-[#4F46E5]" />
                   <span>Cited: {m.citedFiles.join(', ')}</span>
                 </div>
               )}
@@ -184,7 +184,7 @@ export function AssistantChatDrawer({ onClose }: { onClose: () => void }) {
 
         {isSending && (
           <div className="flex items-center gap-2 p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-xs text-[#64748B]">
-            <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#E5484D]" />
+            <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#4F46E5]" />
             <span>Consulting Groq Llama-3.3-70b inference engine...</span>
           </div>
         )}
@@ -196,7 +196,7 @@ export function AssistantChatDrawer({ onClose }: { onClose: () => void }) {
           <button
             key={idx}
             onClick={() => handleSend(ps)}
-            className="whitespace-nowrap px-2 py-1 rounded bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#CBD5E1] text-[10px] text-[#475569] hover:text-[#172033] transition-all cursor-pointer"
+            className="whitespace-nowrap px-2 py-1 rounded bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#CBD5E1] text-[10px] text-[#475569] hover:text-[#0F172A] transition-all cursor-pointer"
           >
             {ps}
           </button>
@@ -216,7 +216,7 @@ export function AssistantChatDrawer({ onClose }: { onClose: () => void }) {
           placeholder="Ask an architectural question..."
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          className="flex-grow bg-[#F8FAFC] border border-[#E2E8F0] rounded-md px-3 py-1.5 text-xs text-[#172033] placeholder-[#94A3B8] focus:outline-none focus:border-[#E5484D]"
+          className="flex-grow bg-[#F8FAFC] border border-[#E2E8F0] rounded-md px-3 py-1.5 text-xs text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-[#4F46E5]"
         />
         <Button
           type="submit"

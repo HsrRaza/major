@@ -3,19 +3,19 @@
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { 
-  Sparkles, 
-  Check, 
-  X, 
-  Download, 
-  Columns, 
-  AlignLeft, 
-  FileCode, 
-  AlertTriangle, 
-  RefreshCw, 
-  TrendingDown, 
-  Search, 
-  GitPullRequest 
+import {
+  Sparkles,
+  Check,
+  X,
+  Download,
+  Columns,
+  AlignLeft,
+  FileCode,
+  AlertTriangle,
+  RefreshCw,
+  TrendingDown,
+  GitPullRequest,
+  FlaskConical,
 } from 'lucide-react';
 import { useRepoStore } from '@/stores/repoStore';
 import { useRefactorStore } from '@/stores/refactorStore';
@@ -24,15 +24,20 @@ import { Button } from '@/components/ui/Button';
 import { downloadPatchFile } from '@/lib/api';
 import { RefactorAuditLog } from '@/types/refactor';
 import { PRGeneratorModal } from './PRGeneratorModal';
+import {
+  PageHeader,
+  SectionCard,
+  SeverityBadge,
+  SearchInput,
+} from '@/components/ui/Primitives';
 
-// Dynamic import of Monaco DiffEditor for Next.js SSR safety
 const DiffEditor = dynamic(
   () => import('@monaco-editor/react').then((mod) => mod.DiffEditor),
   {
     ssr: false,
     loading: () => (
-      <div className="flex items-center justify-center h-full bg-[#F8FAFC] text-xs font-mono text-[#64748B]">
-        <RefreshCw className="w-4 h-4 animate-spin mr-2 text-[#E5484D]" />
+      <div className="flex items-center justify-center h-full bg-[#F8FAFC] text-xs font-mono text-[#475569]">
+        <RefreshCw className="w-4 h-4 animate-spin mr-2 text-[#4F46E5]" />
         Loading Monaco Diff Editor...
       </div>
     ),
@@ -41,16 +46,24 @@ const DiffEditor = dynamic(
 
 export function RefactoringStudio() {
   const router = useRouter();
-  const { 
-    getActiveRepo, 
-    activeRepoId, 
-    selectedFilePath, 
-    setSelectedFilePath, 
+  const {
+    getActiveRepo,
+    activeRepoId,
+    selectedFilePath,
+    setSelectedFilePath,
     updateActiveRepoFile,
-    analysisResult 
+    analysisResult,
+    testResult,
   } = useRepoStore();
 
-  const { proposal, isGenerating, generateProposal, selectedIssue, clearProposal } = useRefactorStore();
+  const {
+    proposal,
+    isGenerating,
+    generateProposal,
+    selectedIssue,
+    setSelectedIssue,
+    clearProposal,
+  } = useRefactorStore();
   const { addLog } = useHistoryStore();
 
   const [viewMode, setViewMode] = useState<'split' | 'unified'>('split');
@@ -69,9 +82,9 @@ export function RefactoringStudio() {
   const promptPresets = [
     'Eliminate deeply nested conditionals using guard clauses',
     'Extract validator and helper routines into modular functions',
-    'Remove unsafe eval and replace with safe math token parser',
-    'Batch sequential loop queries with Promise.all to fix N+1',
-    'Decouple circular dependencies and add strict type assertions',
+    'Remove unsafe eval and replace with safe parser',
+    'Batch sequential loop queries with Promise.all',
+    'Decouple dependencies and add strict type assertions',
   ];
 
   const handleTriggerRefactor = (promptToUse?: string) => {
@@ -85,11 +98,8 @@ export function RefactoringStudio() {
 
   const handleAcceptRefactor = () => {
     if (!proposal || !proposal.refactoredCode) return;
-
-    // Update active repository state
     updateActiveRepoFile(currentFile, proposal.refactoredCode);
 
-    // Save to audit history
     const log: RefactorAuditLog = {
       id: `RF-${Date.now().toString().slice(-4)}`,
       file: currentFile,
@@ -102,12 +112,10 @@ export function RefactoringStudio() {
       linesAfter: metricsDelta?.linesAfter || proposal.refactoredCode.split('\n').length,
       status: 'Applied',
       model: 'Groq Llama-3.3-70b',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: new Date().toISOString(),
     };
 
     addLog(log);
-
-    // Redirect to test runner to automatically verify regressions
     router.push(`/tests/${activeRepoId}`);
   };
 
@@ -128,342 +136,326 @@ export function RefactoringStudio() {
     }
   };
 
-  const fileIssues = (analysisResult?.issues || []).filter((i) => i.filePath === currentFile);
-
+  const allIssues = analysisResult?.issues || [];
+  const fileIssues = allIssues.filter((i) => i.filePath === currentFile);
   const filteredFileList = Object.keys(repoFiles).filter((path) =>
     path.toLowerCase().includes(fileSearchTerm.toLowerCase())
   );
 
+  // Proposal visual state
+  const stateBadge = isGenerating
+    ? { label: 'Generating...', cls: 'bg-[#EEF2FF] text-[#4F46E5] border-[#C7D2FE]' }
+    : proposal?.error
+      ? { label: 'Failed', cls: 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]' }
+      : proposal
+        ? { label: 'Proposal Ready', cls: 'bg-[#F0FDF4] text-[#16A34A] border-[#BBF7D0]' }
+        : { label: 'Idle', cls: 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]' };
+
   return (
-    <div className="space-y-4 animate-fadeIn">
-      {/* Top Header & Actions Strip */}
-      <div className="surface-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-red-50 border border-red-200 text-[#E5484D] flex items-center justify-center shadow-2xs">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-base font-bold text-[#172033] flex items-center gap-2">
-              AI Refactoring Studio & Monaco Diff Engine
-            </h1>
-            <p className="text-xs text-[#64748B] font-sans mt-0.5">
-              Targeted AST transformation with Groq Llama-3.3-70b, regression verification, and RFC Git patch export.
-            </p>
-          </div>
-        </div>
+    <div className="space-y-5 animate-fadeIn">
+      <PageHeader
+        title="Refactoring Studio"
+        description="AI-powered code transformation with Monaco DiffEditor and automated regression verification."
+        badge={
+          <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${stateBadge.cls}`}>
+            {stateBadge.label}
+          </span>
+        }
+        actions={
+          <>
+            <div className="flex items-center rounded-lg bg-white border border-[#E2E8F0] p-0.5 text-xs">
+              <button
+                onClick={() => setViewMode('split')}
+                className={`px-2.5 py-1 rounded-md flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  viewMode === 'split'
+                    ? 'bg-[#EEF2FF] text-[#4F46E5] font-semibold'
+                    : 'text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                <Columns className="w-3.5 h-3.5" />
+                <span>Split</span>
+              </button>
+              <button
+                onClick={() => setViewMode('unified')}
+                className={`px-2.5 py-1 rounded-md flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  viewMode === 'unified'
+                    ? 'bg-[#EEF2FF] text-[#4F46E5] font-semibold'
+                    : 'text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                <AlignLeft className="w-3.5 h-3.5" />
+                <span>Unified</span>
+              </button>
+            </div>
 
-        {/* View mode toggle & accept/reject actions */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* View mode switch */}
-          <div className="flex items-center rounded-md bg-[#F1F5F9] border border-[#E2E8F0] p-0.5 text-xs">
-            <button
-              onClick={() => setViewMode('split')}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-md transition-colors cursor-pointer font-medium ${
-                viewMode === 'split' ? 'bg-white text-[#E5484D] shadow-2xs font-semibold' : 'text-[#64748B] hover:text-[#172033]'
-              }`}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => router.push(`/tests/${activeRepoId}`)}
             >
-              <Columns className="w-3.5 h-3.5" />
-              <span>Split</span>
-            </button>
-            <button
-              onClick={() => setViewMode('unified')}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-md transition-colors cursor-pointer font-medium ${
-                viewMode === 'unified' ? 'bg-white text-[#E5484D] shadow-2xs font-semibold' : 'text-[#64748B] hover:text-[#172033]'
-              }`}
-            >
-              <AlignLeft className="w-3.5 h-3.5" />
-              <span>Unified</span>
-            </button>
-          </div>
+              <FlaskConical className="w-3.5 h-3.5" />
+              <span>Run Tests</span>
+            </Button>
 
-          {proposal && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleRejectRefactor}
-                className="text-xs text-[#64748B] hover:text-[#172033]"
-                title="Discard this AI proposal"
-              >
-                <X className="w-3.5 h-3.5" />
-                <span>Discard</span>
-              </Button>
+            {proposal && !proposal.error && (
+              <>
+                <Button variant="secondary" size="sm" onClick={handleDownloadPatch}>
+                  <Download className="w-3.5 h-3.5" />
+                  <span>.patch</span>
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => setIsPRModalOpen(true)}>
+                  <GitPullRequest className="w-3.5 h-3.5" />
+                  <span>PR Draft</span>
+                </Button>
+                <Button variant="danger" size="sm" onClick={handleRejectRefactor}>
+                  <X className="w-3.5 h-3.5" />
+                  <span>Reject</span>
+                </Button>
+                <Button variant="primary" size="sm" onClick={handleAcceptRefactor}>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Apply Refactoring</span>
+                </Button>
+              </>
+            )}
+          </>
+        }
+      />
 
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleDownloadPatch}
-                className="text-xs"
-                title="Download standard unified .patch file"
-              >
-                <Download className="w-3.5 h-3.5 text-[#172033]" />
-                <span>Patch</span>
-              </Button>
-
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setIsPRModalOpen(true)}
-                className="text-xs text-[#E5484D] hover:text-[#D9363E]"
-                title="Create GitHub Pull Request"
-              >
-                <GitPullRequest className="w-3.5 h-3.5 text-[#E5484D]" />
-                <span>Create PR</span>
-              </Button>
-
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleAcceptRefactor}
-                className="text-xs"
-              >
-                <Check className="w-3.5 h-3.5" />
-                <span>Accept & Verify</span>
-              </Button>
-            </>
-          )}
-
+      {/* Prompt Bar */}
+      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-2xs space-y-3">
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <input
+            type="text"
+            value={customPrompt}
+            onChange={(e) => setCustomPrompt(e.target.value)}
+            placeholder="Describe refactoring goal (e.g., Extract helper functions, reduce nesting, fix security flaw)..."
+            className="flex-1 bg-white border border-[#E2E8F0] rounded-lg px-3.5 py-2 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15"
+          />
           <Button
-            variant="ai"
-            size="sm"
+            variant="primary"
+            size="md"
             onClick={() => handleTriggerRefactor()}
             isLoading={isGenerating}
-            className="text-xs"
+            disabled={!currentFile}
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#E5484D]" />
-            <span>{isGenerating ? 'Generating...' : 'Refactor File'}</span>
+            <Sparkles className="w-4 h-4" />
+            <span>{isGenerating ? 'Generating Proposal...' : 'Generate Proposal'}</span>
           </Button>
+        </div>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="text-[11px] font-medium text-[#94A3B8] mr-1">Presets:</span>
+          {promptPresets.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => {
+                setCustomPrompt(preset);
+                handleTriggerRefactor(preset);
+              }}
+              className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569] hover:text-[#4F46E5] hover:border-[#C7D2FE] hover:bg-[#EEF2FF] transition-colors cursor-pointer"
+            >
+              {preset}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* 3-Panel Main Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* PANEL 1: Left File Tree & Analysis Findings */}
-        <div className="lg:col-span-3 space-y-3">
-          <div className="surface-card p-3.5 space-y-2.5 bg-white">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2 text-xs text-[#64748B]">
-              <span className="font-bold text-[#172033] uppercase text-[10px] tracking-wider font-mono">Files in Workspace</span>
-              <span className="font-mono">{filteredFileList.length} files</span>
-            </div>
-
-            {/* File search box */}
-            <div className="relative">
-              <Search className="w-3 h-3 text-[#94A3B8] absolute left-2.5 top-2.5" />
-              <input
-                type="text"
-                placeholder="Search files..."
-                value={fileSearchTerm}
-                onChange={(e) => setFileSearchTerm(e.target.value)}
-                className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-md pl-7 pr-2.5 py-1.5 text-xs text-[#172033] font-mono placeholder-[#94A3B8] focus:outline-none focus:border-[#E5484D]"
-              />
-            </div>
-
-            <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
-              {filteredFileList.map((path) => {
-                const isSelected = path === currentFile;
-                const pathIssues = (analysisResult?.issues || []).filter((i) => i.filePath === path);
-
+      {/* 3-Panel Studio Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Left Panel: Files & Issues */}
+        <div className="lg:col-span-3 space-y-4">
+          <SectionCard title="Repository Files" contentClassName="p-3 space-y-2.5">
+            <SearchInput
+              placeholder="Filter files..."
+              value={fileSearchTerm}
+              onChange={(e) => setFileSearchTerm(e.target.value)}
+            />
+            <div className="max-h-56 overflow-y-auto space-y-1">
+              {filteredFileList.map((file) => {
+                const isSelected = file === currentFile;
+                const issueCount = allIssues.filter((i) => i.filePath === file).length;
                 return (
                   <button
-                    key={path}
-                    onClick={() => setSelectedFilePath(path)}
-                    className={`w-full flex items-center justify-between p-2 rounded-md text-left text-xs font-mono transition-colors cursor-pointer ${
+                    key={file}
+                    onClick={() => {
+                      setSelectedFilePath(file);
+                      setSelectedIssue(null);
+                      clearProposal();
+                    }}
+                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs text-left transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-[#FFF1F2] text-[#E5484D] border-l-2 border-[#E5484D] font-bold shadow-2xs'
-                        : 'text-[#64748B] hover:text-[#172033] hover:bg-[#F8FAFC] border border-transparent'
+                        ? 'bg-[#EEF2FF] text-[#4F46E5] font-semibold'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
                     }`}
                   >
-                    <div className="flex items-center gap-2 truncate">
-                      <FileCode className="w-3.5 h-3.5 shrink-0 text-[#64748B]" />
-                      <span className="truncate">{path}</span>
-                    </div>
-                    {pathIssues.length > 0 && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded font-bold bg-red-50 text-red-600 border border-red-200 shrink-0 font-mono">
-                        {pathIssues.length}
+                    <span className="flex items-center gap-2 truncate font-mono">
+                      <FileCode className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{file}</span>
+                    </span>
+                    {issueCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#FEF2F2] text-[#DC2626] shrink-0">
+                        {issueCount}
                       </span>
                     )}
                   </button>
                 );
               })}
             </div>
-          </div>
+          </SectionCard>
 
-          {/* Active File Findings */}
-          <div className="surface-card p-3.5 space-y-2.5 bg-white">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2 text-xs text-[#64748B]">
-              <span className="font-bold text-[#172033] uppercase text-[10px] tracking-wider font-mono">Findings in Selected File</span>
-              <span className="text-[#E5484D] font-bold font-mono">{fileIssues.length}</span>
-            </div>
-
+          <SectionCard
+            title={`Issues in File (${fileIssues.length})`}
+            contentClassName="p-3 space-y-2 max-h-72 overflow-y-auto"
+          >
             {fileIssues.length === 0 ? (
-              <p className="text-xs text-[#94A3B8] font-sans p-2">
-                No detected AST violations in this file.
+              <p className="text-xs text-[#94A3B8] py-4 text-center">
+                No static issues detected in this file.
               </p>
             ) : (
-              <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1 text-xs">
-                {fileIssues.map((issue) => (
-                  <div
+              fileIssues.map((issue) => {
+                const active = selectedIssue?.id === issue.id;
+                return (
+                  <button
                     key={issue.id}
-                    className="p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] space-y-1"
+                    onClick={() => setSelectedIssue(issue)}
+                    className={`w-full text-left p-3 rounded-lg border transition-all cursor-pointer space-y-1.5 ${
+                      active
+                        ? 'border-[#4F46E5] bg-[#EEF2FF]/50'
+                        : 'border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#CBD5E1]'
+                    }`}
                   >
-                    <div className="flex items-center justify-between text-[11px] font-mono">
-                      <span className="text-red-600 font-bold">{issue.severity}</span>
-                      <span className="text-[#94A3B8]">L:{issue.line}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <SeverityBadge severity={issue.severity} />
+                      <span className="text-[11px] font-mono text-[#94A3B8]">L{issue.line}</span>
                     </div>
-                    <p className="text-[#172033] truncate text-xs font-medium">{issue.title}</p>
-                  </div>
-                ))}
-              </div>
+                    <p className="text-xs font-semibold text-[#0F172A] leading-snug">
+                      {issue.title}
+                    </p>
+                    <p className="text-[11px] text-[#475569] line-clamp-2">{issue.why}</p>
+                  </button>
+                );
+              })
             )}
-          </div>
+          </SectionCard>
         </div>
 
-        {/* PANEL 2: Center Monaco Diff Editor */}
-        <div className="lg:col-span-6 space-y-3">
-          <div className="surface-card p-2 rounded-xl h-[580px] flex flex-col overflow-hidden bg-white border border-[#E2E8F0] shadow-sm">
-            <div className="flex items-center justify-between px-3.5 py-2 border-b border-[#E2E8F0] text-xs font-mono text-[#64748B] shrink-0 bg-[#F8FAFC]">
-              <span className="flex items-center gap-1.5">
-                <FileCode className="w-3.5 h-3.5 text-[#E5484D]" />
-                <span className="text-[#172033] font-bold">{currentFile}</span>
-              </span>
-              <div className="flex items-center gap-3 text-[11px]">
-                <span className="text-red-600 font-semibold">Original (Base)</span>
-                <span>⇄</span>
-                <span className="text-emerald-600 font-semibold">Refactored (AI)</span>
-              </div>
-            </div>
-
-            <div className="flex-grow w-full h-full relative">
-              <DiffEditor
-                original={originalCode}
-                modified={refactoredCode}
-                language="javascript"
-                theme="vs"
-                options={{
-                  renderSideBySide: viewMode === 'split',
-                  readOnly: true,
-                  minimap: { enabled: false },
-                  scrollBeyondLastLine: false,
-                  fontSize: 12,
-                  fontFamily: "'JetBrains Mono', monospace",
-                  smoothScrolling: true,
-                  renderIndicators: true,
-                  originalEditable: false,
-                }}
-              />
-            </div>
+        {/* Main Panel: Monaco DiffEditor */}
+        <div className="lg:col-span-6 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs overflow-hidden flex flex-col h-[560px]">
+          <div className="px-4 py-3 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAFC]">
+            <span className="text-xs font-mono font-semibold text-[#0F172A] truncate">
+              {currentFile || 'No file selected'}
+            </span>
+            <span className="text-[11px] text-[#475569]">
+              Original vs. Proposed
+            </span>
           </div>
-        </div>
 
-        {/* PANEL 3: Right AI Explanation & Telemetry */}
-        <div className="lg:col-span-3 space-y-3">
-          {/* Before / After Metrics Delta */}
-          {metricsDelta && (
-            <div className="surface-card p-3.5 space-y-2.5 text-xs bg-white">
-              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
-                <span className="font-bold text-[#172033] uppercase text-[10px] tracking-wider font-mono">Impact Metrics Delta</span>
-                <span className="text-emerald-600 font-bold flex items-center gap-1 text-[11px] font-mono">
-                  <TrendingDown className="w-3 h-3" />
-                  Improved
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-center pt-1 font-mono">
-                <div className="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
-                  <span className="text-[10px] text-[#64748B] block">Cyclomatic</span>
-                  <div className="flex items-center justify-center gap-1.5 font-bold pt-1">
-                    <span className="text-red-600">{metricsDelta.complexityBefore}</span>
-                    <span>→</span>
-                    <span className="text-emerald-600">{metricsDelta.complexityAfter}</span>
-                  </div>
-                </div>
-
-                <div className="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
-                  <span className="text-[10px] text-[#64748B] block">Total Lines</span>
-                  <div className="flex items-center justify-center gap-1.5 font-bold pt-1">
-                    <span className="text-[#64748B]">{metricsDelta.linesBefore}</span>
-                    <span>→</span>
-                    <span className="text-[#172033]">{metricsDelta.linesAfter}</span>
-                  </div>
-                </div>
-              </div>
+          {proposal?.error && (
+            <div className="m-3 p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-xs flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{proposal.error}</span>
             </div>
           )}
 
-          {/* AI Explanation & Risks */}
-          <div className="surface-card p-3.5 space-y-2.5 text-xs bg-white">
-            <div className="flex items-center gap-2 border-b border-[#E2E8F0] pb-2 text-[#172033] font-bold text-[11px] uppercase font-mono">
-              <Sparkles className="w-3.5 h-3.5 text-[#E5484D]" />
-              <span>Architectural Explanation</span>
-            </div>
+          <div className="flex-1 min-h-0">
+            <DiffEditor
+              height="100%"
+              language={currentFile.endsWith('.ts') || currentFile.endsWith('.tsx') ? 'typescript' : 'javascript'}
+              original={originalCode}
+              modified={refactoredCode}
+              theme="vs"
+              options={{
+                readOnly: true,
+                renderSideBySide: viewMode === 'split',
+                minimap: { enabled: false },
+                fontSize: 12,
+                scrollBeyondLastLine: false,
+                automaticLayout: true,
+              }}
+            />
+          </div>
+        </div>
 
-            <p className="text-xs text-[#64748B] font-sans leading-relaxed">
-              {proposal?.summary || 'Select a prompt preset below or customize instructions to transform this module.'}
-            </p>
-
-            {proposal?.riskAssessment && proposal.riskAssessment.length > 0 && (
-              <div className="space-y-1.5 pt-1">
-                <span className="text-[10px] text-amber-700 uppercase font-bold flex items-center gap-1 font-mono">
-                  <AlertTriangle className="w-3 h-3" />
-                  Regression Watchouts:
-                </span>
-                <ul className="space-y-1 font-sans text-xs text-[#64748B]">
-                  {proposal.riskAssessment.map((risk, idx) => (
-                    <li key={idx} className="flex items-start gap-1.5">
-                      <span className="text-[#94A3B8]">•</span>
-                      <span>{risk}</span>
-                    </li>
-                  ))}
-                </ul>
+        {/* Right Panel: Summary, Metrics & Risk */}
+        <div className="lg:col-span-3 space-y-4">
+          <SectionCard title="Proposal Summary" contentClassName="p-4 space-y-4">
+            {!proposal ? (
+              <div className="text-xs text-[#475569] py-6 text-center space-y-2">
+                <Sparkles className="w-6 h-6 text-[#4F46E5] mx-auto opacity-80" />
+                <p>Select an issue or enter a prompt to generate an AI refactoring proposal.</p>
               </div>
+            ) : (
+              <>
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+                    AI Explanation
+                  </span>
+                  <p className="text-[13px] text-[#0F172A] leading-relaxed">
+                    {proposal.summary}
+                  </p>
+                </div>
+
+                {metricsDelta && (
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E2E8F0]">
+                    <div className="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                      <span className="text-[11px] text-[#475569] block">Complexity</span>
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] mt-0.5 tabular-nums">
+                        <span>{metricsDelta.complexityBefore}</span>
+                        <TrendingDown className="w-3.5 h-3.5 text-[#16A34A]" />
+                        <span className="text-[#16A34A]">{metricsDelta.complexityAfter}</span>
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                      <span className="text-[11px] text-[#475569] block">Lines</span>
+                      <div className="text-xs font-semibold text-[#0F172A] mt-0.5 tabular-nums">
+                        {metricsDelta.linesBefore} → {metricsDelta.linesAfter}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {proposal.riskAssessment && proposal.riskAssessment.length > 0 && (
+                  <div className="space-y-1.5 pt-2 border-t border-[#E2E8F0]">
+                    <span className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+                      Risk Assessment
+                    </span>
+                    <ul className="space-y-1.5">
+                      {proposal.riskAssessment.map((risk, idx) => (
+                        <li
+                          key={idx}
+                          className="text-xs text-[#475569] flex items-start gap-1.5"
+                        >
+                          <AlertTriangle className="w-3.5 h-3.5 text-[#D97706] shrink-0 mt-0.5" />
+                          <span>{risk}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </>
             )}
-          </div>
 
-          {/* Prompt Presets & Custom Input */}
-          <div className="surface-card p-3.5 space-y-2.5 bg-white">
-            <span className="text-[10px] font-mono text-[#64748B] uppercase font-bold block">
-              Quick Prompt Presets
-            </span>
-            <div className="space-y-1.5 font-sans text-xs">
-              {promptPresets.map((preset, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => handleTriggerRefactor(preset)}
-                  className="w-full text-left p-2 rounded-md bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#475569] hover:text-[#172033] border border-[#E2E8F0] text-xs transition-colors truncate block cursor-pointer"
+            <div className="pt-3 border-t border-[#E2E8F0] space-y-1.5">
+              <span className="text-[11px] font-semibold uppercase text-[#94A3B8]">
+                Verification Status
+              </span>
+              {testResult ? (
+                <div
+                  className={`px-3 py-2 rounded-lg text-xs font-semibold border ${
+                    testResult.hasRegression
+                      ? 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]'
+                      : 'bg-[#F0FDF4] text-[#16A34A] border-[#BBF7D0]'
+                  }`}
                 >
-                  {preset}
-                </button>
-              ))}
+                  {testResult.hasRegression
+                    ? `Tests Failed (${testResult.summary.failed} failed)`
+                    : `Tests Passed (${testResult.summary.passed}/${testResult.summary.total})`}
+                </div>
+              ) : (
+                <p className="text-xs text-[#94A3B8]">Run Test Lab to verify changes.</p>
+              )}
             </div>
-
-            <div className="pt-2">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleTriggerRefactor();
-                }}
-                className="space-y-2"
-              >
-                <textarea
-                  rows={2}
-                  placeholder="Custom refactoring instructions..."
-                  value={customPrompt}
-                  onChange={(e) => setCustomPrompt(e.target.value)}
-                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-2 text-xs text-[#172033] font-mono placeholder-[#94A3B8] focus:outline-none focus:border-[#E5484D]"
-                />
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="sm"
-                  isLoading={isGenerating}
-                  className="w-full text-xs"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Execute Custom Refactor</span>
-                </Button>
-              </form>
-            </div>
-          </div>
+          </SectionCard>
         </div>
       </div>
 

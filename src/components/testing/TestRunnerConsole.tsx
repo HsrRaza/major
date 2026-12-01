@@ -2,32 +2,39 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { 
-  Terminal, 
-  Play, 
-  CheckCircle2, 
-  AlertTriangle, 
-  RotateCcw, 
-  FileCode, 
-  ChevronDown, 
-  ChevronRight, 
+import {
+  FlaskConical,
+  Play,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+  RotateCcw,
+  FileCode,
+  ChevronDown,
+  ChevronRight,
   Sparkles,
-  ShieldAlert
+  Clock,
 } from 'lucide-react';
 import { useRepoStore } from '@/stores/repoStore';
 import { useHistoryStore } from '@/stores/historyStore';
 import { useRefactorStore } from '@/stores/refactorStore';
 import { Button } from '@/components/ui/Button';
+import {
+  PageHeader,
+  StatCard,
+  SectionCard,
+  LoadingState,
+} from '@/components/ui/Primitives';
 
 export function TestRunnerConsole() {
   const router = useRouter();
-  const { 
-    getActiveRepo, 
-    activeRepoId, 
-    testResult, 
-    runTests, 
-    isRunningTests, 
-    updateActiveRepoFile 
+  const {
+    getActiveRepo,
+    activeRepoId,
+    testResult,
+    runTests,
+    isRunningTests,
+    updateActiveRepoFile,
   } = useRepoStore();
 
   const historyLogs = useHistoryStore((state) => state.logs);
@@ -45,6 +52,7 @@ export function TestRunnerConsole() {
 
   const activeRepo = getActiveRepo();
   const summary = testResult?.summary || { total: 0, passed: 0, failed: 0, durationMs: 0 };
+  const skippedCount = Math.max(0, summary.total - summary.passed - summary.failed);
   const hasRegression = testResult?.hasRegression || summary.failed > 0;
   const testSuites = testResult?.testSuites || [];
   const hasTests = testResult?.hasTests !== false && testSuites.length > 0;
@@ -52,20 +60,15 @@ export function TestRunnerConsole() {
   const toggleSuite = (filePath: string) => {
     setExpandedSuites((prev) => ({
       ...prev,
-      [filePath]: !prev[filePath],
+      [filePath]: !(prev[filePath] ?? true),
     }));
   };
 
   const handleRollback = () => {
     const lastLog = historyLogs[0];
-    if (!lastLog || !lastLog.originalCode) {
-      alert('No previous rollback snapshot found in session history.');
-      return;
-    }
-
+    if (!lastLog || !lastLog.originalCode) return;
     updateActiveRepoFile(lastLog.file, lastLog.originalCode);
     markRolledBack(lastLog.id);
-    alert(`Successfully rolled back ${lastLog.file} to pre-refactor state.`);
   };
 
   const handleAutoPatch = () => {
@@ -74,211 +77,198 @@ export function TestRunnerConsole() {
     const errorMsg = testResult.failedDetails.error;
     const testName = testResult.failedDetails.testName;
 
-    // Find module under test
     const cleanTarget = targetSuite.replace(/^tests\//, 'src/services/').replace(/\.test\.js$/, '.js');
-    const targetFile = activeRepo?.files[cleanTarget] ? cleanTarget : Object.keys(activeRepo?.files || {})[0] || '';
+    const targetFile = activeRepo?.files[cleanTarget]
+      ? cleanTarget
+      : Object.keys(activeRepo?.files || {})[0] || '';
     const originalCode = activeRepo?.files[targetFile] || '';
 
     generateProposal({
       filePath: targetFile,
       originalCode,
-      customPrompt: `Fix test regression in suite '${targetSuite}': Test '${testName}' failed with error: '${errorMsg}'. Preserve the architecture while satisfying all unit assertions.`,
+      customPrompt: `Fix regression in test "${testName}": ${errorMsg}`,
     });
-
     router.push(`/refactor/${activeRepoId}`);
   };
 
   return (
-    <div className="space-y-4 animate-fadeIn font-mono text-xs">
-      {/* Top Header & Telemetry Strip */}
-      <div className="surface-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-red-50 border border-red-200 text-[#E5484D] flex items-center justify-center shadow-2xs">
-            <Terminal className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-base font-bold text-[#172033] flex items-center gap-2">
-              Virtual Sandboxed Test Runner & Regression Guard
-            </h1>
-            <p className="text-xs text-[#64748B] font-sans mt-0.5">
-              Isolated in-memory Node.js VM harness executing unit test suites with strict contract validation.
-            </p>
-          </div>
-        </div>
-
-        {/* Action buttons */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {hasRegression && (
-            <>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={handleRollback}
-                title="Rollback repository to pre-refactor snapshot"
-                className="text-xs"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Rollback Changes</span>
-              </Button>
-
-              <Button
-                variant="ai"
-                size="sm"
-                onClick={handleAutoPatch}
-                title="Auto-generate AI patch to satisfy failing assertions"
-                className="text-xs"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-[#E5484D]" />
-                <span>Auto-Patch Regression</span>
-              </Button>
-            </>
-          )}
-
+    <div className="space-y-6 animate-fadeIn">
+      <PageHeader
+        title="Test Lab"
+        description="In-memory sandboxed Node VM test runner for verifying refactoring changes."
+        actions={
           <Button
             variant="primary"
             size="sm"
             onClick={() => runTests()}
             isLoading={isRunningTests}
-            className="text-xs"
+            disabled={isRunningTests}
           >
-            <Play className={`w-3.5 h-3.5 ${isRunningTests ? 'animate-spin' : ''}`} />
-            <span>{isRunningTests ? 'Running VM...' : 'Execute Test Suites'}</span>
+            <Play className="w-3.5 h-3.5" />
+            <span>{isRunningTests ? 'Running Tests...' : 'Run Tests'}</span>
           </Button>
-        </div>
+        }
+      />
+
+      {/* Top Metrics */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <StatCard
+          label="Total Tests"
+          value={summary.total}
+          sublabel={`${summary.durationMs}ms execution time`}
+          icon={FlaskConical}
+          tone="indigo"
+        />
+        <StatCard
+          label="Passed"
+          value={summary.passed}
+          sublabel="Assertions succeeded"
+          icon={CheckCircle2}
+          tone="success"
+        />
+        <StatCard
+          label="Failed"
+          value={summary.failed}
+          sublabel={hasRegression ? 'Regression detected' : 'Zero failures'}
+          icon={XCircle}
+          tone={summary.failed > 0 ? 'danger' : 'neutral'}
+        />
+        <StatCard
+          label="Skipped"
+          value={skippedCount}
+          sublabel="Pending or skipped cases"
+          icon={Clock}
+          tone={skippedCount > 0 ? 'warning' : 'neutral'}
+        />
       </div>
 
-      {/* Regression Alert Banner */}
+      {/* Regression Banner */}
       {hasRegression && testResult?.failedDetails && (
-        <div className="p-4 sm:p-5 rounded-xl bg-red-50 border border-red-200 text-red-800 space-y-3 animate-fadeIn shadow-xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 font-bold text-xs text-red-900">
-              <ShieldAlert className="w-4 h-4 text-[#E5484D]" />
-              <span>TEST REGRESSION DETECTED POST-REFACTORING</span>
+        <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-[#DC2626] shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h3 className="text-sm font-semibold text-[#0F172A]">
+                Regression Detected in {testResult.failedDetails.suite}
+              </h3>
+              <p className="text-xs font-mono text-[#DC2626]">
+                {testResult.failedDetails.testName}: {testResult.failedDetails.error}
+              </p>
             </div>
-            <span className="text-[10px] bg-red-100 text-red-700 px-2 py-0.5 rounded uppercase font-bold border border-red-200">
-              Contract Broken
-            </span>
           </div>
-
-          <div className="p-3.5 rounded-lg bg-slate-900 border border-slate-800 text-white space-y-1 text-xs">
-            <div className="text-slate-400">Suite: <span className="text-white font-bold">{testResult.failedDetails.suite}</span></div>
-            <div className="text-slate-400">Failing Test: <span className="text-amber-400 font-bold">{testResult.failedDetails.testName}</span></div>
-            <div className="text-red-400 font-bold pt-1">Error: {testResult.failedDetails.error}</div>
+          <div className="flex items-center gap-2 shrink-0">
+            {historyLogs.length > 0 && (
+              <Button variant="secondary" size="sm" onClick={handleRollback}>
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Rollback Last Change</span>
+              </Button>
+            )}
+            <Button variant="primary" size="sm" onClick={handleAutoPatch}>
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Auto-Fix in Studio</span>
+            </Button>
           </div>
         </div>
       )}
 
-      {/* Telemetry Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div className="surface-card p-3.5 space-y-1 bg-white">
-          <span className="text-[10px] text-[#64748B] uppercase block font-semibold">Total Assertions</span>
-          <span className="text-xl font-bold text-[#172033]">{summary.total}</span>
-        </div>
-
-        <div className="surface-card p-3.5 space-y-1 bg-white">
-          <span className="text-[10px] text-[#64748B] uppercase block font-semibold">Passed</span>
-          <span className="text-xl font-bold text-emerald-600">{summary.passed}</span>
-        </div>
-
-        <div className="surface-card p-3.5 space-y-1 bg-white">
-          <span className="text-[10px] text-[#64748B] uppercase block font-semibold">Failed</span>
-          <span className={`text-xl font-bold ${summary.failed > 0 ? 'text-red-600' : 'text-[#64748B]'}`}>
-            {summary.failed}
-          </span>
-        </div>
-
-        <div className="surface-card p-3.5 space-y-1 bg-white">
-          <span className="text-[10px] text-[#64748B] uppercase block font-semibold">Execution Time</span>
-          <span className="text-xl font-bold text-[#172033]">{summary.durationMs}ms</span>
-        </div>
-      </div>
-
-      {/* Filter Tabs */}
-      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2 text-xs">
-        <div className="flex items-center gap-1.5">
-          {(['All', 'Failed', 'Passed'] as const).map((mode) => (
-            <button
-              key={mode}
-              onClick={() => setFilterMode(mode)}
-              className={`px-3 py-1 rounded-md transition-colors cursor-pointer text-xs ${
-                filterMode === mode
-                  ? 'bg-white text-[#172033] border border-[#E2E8F0] font-semibold shadow-2xs'
-                  : 'text-[#64748B] hover:text-[#172033]'
-              }`}
-            >
-              {mode}
-            </button>
-          ))}
-        </div>
-
-        <span className="text-[#64748B] text-xs">
-          {testSuites.length} test suite{testSuites.length > 1 ? 's' : ''} discovered
-        </span>
-      </div>
-
-      {/* Test Suites Tree */}
-      {!hasTests ? (
-        <div className="surface-card p-12 text-center space-y-2 bg-white">
-          <Terminal className="w-8 h-8 text-[#94A3B8] mx-auto" />
-          <h4 className="text-sm font-bold text-[#172033]">No Test Suites Discovered</h4>
-          <p className="text-xs text-[#64748B] max-w-sm mx-auto font-sans">
-            Add a file containing <code>.test.js</code> or <code>tests/</code> in your repository to enable automatic sandboxed execution.
+      {isRunningTests && !testResult ? (
+        <LoadingState message="Executing repository test suites inside Node VM sandbox..." />
+      ) : !hasTests ? (
+        <SectionCard title="Test Execution Summary">
+          <p className="text-[13px] text-[#475569]">
+            {testResult?.message || 'No unit test files (.test.js / .spec.js) found in this repository.'}
           </p>
-        </div>
+        </SectionCard>
       ) : (
-        <div className="space-y-3">
+        <SectionCard
+          title="Test Suites & Results"
+          subtitle="Click a suite to inspect individual assertions and error traces"
+          action={
+            <div className="flex items-center rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] p-0.5 text-xs">
+              {(['All', 'Passed', 'Failed'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  onClick={() => setFilterMode(mode)}
+                  className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
+                    filterMode === mode
+                      ? 'bg-white text-[#4F46E5] font-semibold shadow-2xs'
+                      : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+          }
+          contentClassName="p-0 divide-y divide-[#E2E8F0]"
+        >
           {testSuites.map((suite) => {
             const isExpanded = expandedSuites[suite.file] ?? true;
-            const matchingTests = (suite.tests || []).filter((t) => {
-              if (filterMode === 'Failed') return !t.passed;
+            const visibleTests = suite.tests.filter((t) => {
               if (filterMode === 'Passed') return t.passed;
+              if (filterMode === 'Failed') return !t.passed;
               return true;
             });
 
-            if (filterMode !== 'All' && matchingTests.length === 0) return null;
+            if (visibleTests.length === 0) return null;
 
             return (
-              <div key={suite.file} className="surface-card overflow-hidden bg-white border border-[#E2E8F0] rounded-lg shadow-2xs">
-                <div
+              <div key={suite.file} className="bg-white">
+                <button
                   onClick={() => toggleSuite(suite.file)}
-                  className="p-3.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between cursor-pointer hover:bg-[#F1F5F9] transition-colors"
+                  className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-[#F8FAFC] transition-colors cursor-pointer text-left"
                 >
-                  <div className="flex items-center gap-2">
-                    {isExpanded ? <ChevronDown className="w-4 h-4 text-[#64748B]" /> : <ChevronRight className="w-4 h-4 text-[#64748B]" />}
-                    <FileCode className="w-4 h-4 text-[#E5484D]" />
-                    <span className="font-bold text-[#172033] text-xs">{suite.file}</span>
+                  <div className="flex items-center gap-2.5">
+                    {isExpanded ? (
+                      <ChevronDown className="w-4 h-4 text-[#94A3B8]" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4 text-[#94A3B8]" />
+                    )}
+                    <FileCode className="w-4 h-4 text-[#4F46E5]" />
+                    <span className="text-xs font-mono font-semibold text-[#0F172A]">
+                      {suite.file}
+                    </span>
                   </div>
-
-                  <div className="flex items-center gap-3 text-xs">
-                    <span className="text-emerald-700 font-semibold">{suite.passed} passed</span>
-                    {suite.failed > 0 && <span className="text-red-600 font-bold">{suite.failed} failed</span>}
-                    <span className="text-[#94A3B8]">{suite.durationMs}ms</span>
+                  <div className="flex items-center gap-2 text-xs tabular-nums">
+                    <span className="px-2 py-0.5 rounded-full bg-[#F0FDF4] text-[#16A34A] font-semibold">
+                      {suite.passed} passed
+                    </span>
+                    {suite.failed > 0 && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#DC2626] font-semibold">
+                        {suite.failed} failed
+                      </span>
+                    )}
+                    <span className="text-[#94A3B8] font-mono">{suite.durationMs}ms</span>
                   </div>
-                </div>
+                </button>
 
                 {isExpanded && (
-                  <div className="divide-y divide-[#E2E8F0] p-2 bg-white">
-                    {matchingTests.map((t, idx) => (
-                      <div key={idx} className="p-2.5 flex items-start justify-between gap-3 text-xs">
-                        <div className="flex items-start gap-2.5">
-                          {t.passed ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                          ) : (
-                            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                          )}
-                          <div className="space-y-1">
-                            <span className={t.passed ? 'text-[#172033]' : 'text-red-700 font-semibold'}>
-                              {t.name}
-                            </span>
-                            {t.error && (
-                              <div className="p-2.5 rounded-md bg-red-50 border border-red-200 text-red-700 text-xs leading-relaxed font-mono">
-                                {t.error}
-                              </div>
+                  <div className="px-5 pb-4 space-y-2">
+                    {visibleTests.map((t, idx) => (
+                      <div
+                        key={idx}
+                        className={`p-3 rounded-lg border font-mono text-xs flex flex-col gap-1.5 ${
+                          t.passed
+                            ? 'bg-[#F0FDF4]/50 border-[#BBF7D0] text-[#0F172A]'
+                            : 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-2">
+                            {t.passed ? (
+                              <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
+                            ) : (
+                              <XCircle className="w-3.5 h-3.5 text-[#DC2626] shrink-0" />
                             )}
-                          </div>
+                            <span>{t.name}</span>
+                          </span>
+                          <span className="text-[11px] text-[#475569]">{t.durationMs}ms</span>
                         </div>
-
-                        <span className="text-[11px] text-[#94A3B8] shrink-0 font-mono">{t.durationMs}ms</span>
+                        {t.error && (
+                          <pre className="text-[11px] text-[#DC2626] bg-white/80 p-2 rounded border border-[#FECACA] overflow-x-auto">
+                            {t.error}
+                          </pre>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -286,7 +276,7 @@ export function TestRunnerConsole() {
               </div>
             );
           })}
-        </div>
+        </SectionCard>
       )}
     </div>
   );

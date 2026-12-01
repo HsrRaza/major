@@ -15,7 +15,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isImporterOpen, setIsImporterOpen] = useState(false);
   const [isChatDrawerOpen, setIsChatDrawerOpen] = useState(false);
 
-  // Global keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
@@ -32,17 +31,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#172033] antialiased selection:bg-[#E5484D]/15 selection:text-[#E5484D]">
-      {/* Top Header */}
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A] antialiased selection:bg-[#EEF2FF] selection:text-[#4F46E5]">
       <AppHeader
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         onOpenImporter={() => setIsImporterOpen(true)}
         onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+        onToggleAssistant={() => setIsChatDrawerOpen((prev) => !prev)}
       />
 
-      {/* Main Body: Desktop Sidebar + Dynamic Workspace */}
       <div className="flex-grow flex overflow-hidden relative">
-        {/* Desktop Sidebar (hidden on < lg screens) */}
+        {/* Desktop Sidebar */}
         <div className="hidden lg:flex shrink-0">
           <AppSidebar
             isCollapsed={isSidebarCollapsed}
@@ -50,14 +48,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           />
         </div>
 
-        {/* Mobile Navigation Drawer & Backdrop */}
+        {/* Mobile Navigation Drawer */}
         {isMobileMenuOpen && (
           <div className="fixed inset-0 z-50 lg:hidden flex animate-fadeIn">
             <div
-              className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+              className="fixed inset-0 bg-[#0F172A]/35 backdrop-blur-[2px]"
               onClick={() => setIsMobileMenuOpen(false)}
             />
-            <div className="relative z-10 w-72 max-w-[85vw] h-full shadow-2xl bg-white">
+            <div className="relative z-10 w-72 max-w-[85vw] h-full shadow-xl bg-white">
               <AppSidebar
                 isCollapsed={false}
                 setIsCollapsed={() => {}}
@@ -68,37 +66,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Main Content Area */}
-        <main className="flex-grow overflow-y-auto p-4 sm:p-6 lg:p-7 bg-[#F8FAFC]">
-          {children}
+        <main className="flex-grow overflow-y-auto p-6 lg:p-8 bg-[#F8FAFC]">
+          <div className="max-w-[1440px] mx-auto">
+            {children}
+          </div>
         </main>
       </div>
 
-      {/* Floating Redline AI Assistant Trigger */}
+      {/* Floating AI Assistant Trigger */}
       <div className="fixed bottom-5 right-5 z-40">
         <button
           onClick={() => setIsChatDrawerOpen((prev) => !prev)}
-          className="w-11 h-11 rounded-full bg-white border border-[#E2E8F0] text-[#E5484D] flex items-center justify-center shadow-md hover:shadow-lg hover:border-[#E5484D] hover:bg-[#FFF1F2] hover:scale-105 active:scale-95 transition-all cursor-pointer group"
-          title="Open PatchPilot AI Codebase Assistant"
+          className="w-11 h-11 rounded-full bg-[#4F46E5] text-white flex items-center justify-center shadow-md hover:bg-[#4338CA] hover:shadow-lg active:scale-95 transition-all cursor-pointer"
+          title="Open PatchPilot AI Assistant"
         >
-          {isChatDrawerOpen ? <X className="w-5 h-5" /> : <Bot className="w-5 h-5 group-hover:rotate-6 transition-transform" />}
+          {isChatDrawerOpen ? <X className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
         </button>
       </div>
 
       {/* Slide-over AI Codebase Assistant Drawer */}
       {isChatDrawerOpen && (
-        <div className="fixed bottom-20 right-4 sm:right-6 z-50 w-96 max-w-[94vw] animate-fadeIn shadow-2xl">
+        <div className="fixed bottom-20 right-4 sm:right-6 z-50 w-96 max-w-[94vw] animate-fadeIn shadow-xl">
           <AssistantChatDrawer onClose={() => setIsChatDrawerOpen(false)} />
         </div>
       )}
 
-      {/* Global Command Palette (Cmd+K) */}
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
         onOpenImporter={() => setIsImporterOpen(true)}
       />
 
-      {/* Repo Importer Modal */}
       <RepoImporterModal
         isOpen={isImporterOpen}
         onClose={() => setIsImporterOpen(false)}

@@ -1,18 +1,11 @@
 'use client';
 
 import React from 'react';
-import { useRouter } from 'next/navigation';
-import { 
-  ShieldAlert, 
-  Sparkles, 
-  FileCode, 
-  CheckCircle2
-} from 'lucide-react';
+import Link from 'next/link';
+import { AlertCircle, ArrowRight, FileCode, CheckCircle2 } from 'lucide-react';
 import { CodeIssue } from '@/types/issue';
 import { Button } from '@/components/ui/Button';
-import { getSeverityBadgeClass } from '@/lib/utils';
-import { useRefactorStore } from '@/stores/refactorStore';
-import { useRepoStore } from '@/stores/repoStore';
+import { SeverityBadge } from '@/components/ui/Primitives';
 
 interface PriorityFindingsQueueProps {
   issues: CodeIssue[];
@@ -23,102 +16,78 @@ export function PriorityFindingsQueue({
   issues,
   onSelectIssueForReview,
 }: PriorityFindingsQueueProps) {
-  const router = useRouter();
-  const activeRepoId = useRepoStore((state) => state.activeRepoId);
-  const activeRepo = useRepoStore((state) => state.getActiveRepo());
-  const { generateProposal } = useRefactorStore();
-
-  const priorityIssues = issues
-    .filter(i => i.severity === 'Critical' || i.severity === 'High')
-    .slice(0, 5);
-
-  const handleRefactor = (issue: CodeIssue) => {
-    const originalCode = activeRepo?.files[issue.filePath] || '';
-    generateProposal({
-      filePath: issue.filePath,
-      originalCode,
-      issue,
-    });
-    router.push(`/refactor/${activeRepoId}`);
-  };
-
-  if (priorityIssues.length === 0) {
-    return (
-      <div className="surface-card p-8 text-center space-y-2 bg-white">
-        <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
-        <h4 className="text-sm font-semibold text-[#172033]">No Critical or High Issues Detected</h4>
-        <p className="text-xs text-[#64748B]">All scanned files meet security thresholds and maintainability guidelines.</p>
-      </div>
-    );
-  }
+  const sorted = [...issues]
+    .sort((a, b) => {
+      const rank: Record<string, number> = { Critical: 0, High: 1, Medium: 2, Low: 3 };
+      return (rank[a.severity] ?? 4) - (rank[b.severity] ?? 4);
+    })
+    .slice(0, 6);
 
   return (
-    <div className="surface-card p-5 sm:p-6 space-y-4 bg-white">
-      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-        <div className="flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-[#E5484D]" />
-          <h4 className="font-semibold text-xs text-[#172033] uppercase tracking-wider font-mono">
-            Priority Action Findings
-          </h4>
+    <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-2xs overflow-hidden flex flex-col h-full">
+      <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-lg bg-[#FEF2F2] flex items-center justify-center text-[#DC2626]">
+            <AlertCircle className="w-4 h-4" />
+          </div>
+          <div>
+            <h3 className="text-[15px] font-semibold text-[#0F172A]">Critical Issues</h3>
+            <p className="text-xs text-[#475569]">Highest-priority findings detected across the codebase</p>
+          </div>
         </div>
-        <span className="text-xs text-[#64748B]">
-          Top {priorityIssues.length} high-severity items
-        </span>
+        <Link href="/issues">
+          <Button variant="ghost" size="xs">
+            <span>View all</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Button>
+        </Link>
       </div>
 
-      <div className="space-y-3">
-        {priorityIssues.map((issue) => (
-          <div
-            key={issue.id}
-            className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#CBD5E1] transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
-          >
-            <div className="space-y-1.5 flex-grow">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className={getSeverityBadgeClass(issue.severity)}>
-                  {issue.severity}
-                </span>
-                <span className="text-[10px] font-mono text-[#64748B] px-2 py-0.5 rounded bg-white border border-[#E2E8F0]">
-                  {issue.category}
-                </span>
-                <span className="text-xs font-semibold text-[#172033]">
-                  {issue.title}
-                </span>
+      {sorted.length === 0 ? (
+        <div className="p-10 flex flex-col items-center justify-center text-center gap-2 flex-1">
+          <div className="w-10 h-10 rounded-full bg-[#F0FDF4] text-[#16A34A] flex items-center justify-center">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+          <p className="text-sm font-semibold text-[#0F172A]">No critical issues found</p>
+          <p className="text-xs text-[#475569]">Your active repository passed all static checks.</p>
+        </div>
+      ) : (
+        <div className="divide-y divide-[#E2E8F0]">
+          {sorted.map((issue) => (
+            <div
+              key={issue.id}
+              className="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-[#F8FAFC] transition-colors"
+            >
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <SeverityBadge severity={issue.severity} />
+                  <span className="text-[13px] font-semibold text-[#0F172A] truncate">
+                    {issue.title}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 text-xs text-[#475569]">
+                  <span className="inline-flex items-center gap-1 font-mono truncate">
+                    <FileCode className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
+                    <span className="truncate">{issue.filePath}</span>
+                    <span className="text-[#94A3B8]">:{issue.line}</span>
+                  </span>
+                  <span className="text-[#CBD5E1]">•</span>
+                  <span className="text-[#475569]">{issue.category}</span>
+                </div>
               </div>
 
-              <div className="flex items-center gap-2 text-xs text-[#64748B] font-mono">
-                <span className="flex items-center gap-1 text-[#172033]">
-                  <FileCode className="w-3.5 h-3.5 text-[#E5484D]" />
-                  <span>{issue.filePath}:{issue.line}</span>
-                </span>
-                <span className="text-[#CBD5E1]">•</span>
-                <span className="truncate max-w-sm text-[#64748B] font-sans">{issue.why}</span>
-              </div>
-            </div>
-
-            {/* Quick Action Buttons */}
-            <div className="flex items-center gap-2 shrink-0">
               <Button
                 variant="secondary"
                 size="xs"
                 onClick={() => onSelectIssueForReview(issue)}
-                className="text-xs"
+                className="shrink-0"
               >
-                Inspect
-              </Button>
-
-              <Button
-                variant="primary"
-                size="xs"
-                onClick={() => handleRefactor(issue)}
-                className="text-xs"
-              >
-                <Sparkles className="w-3 h-3" />
-                <span>Refactor</span>
+                View details
               </Button>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

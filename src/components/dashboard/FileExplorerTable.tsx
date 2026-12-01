@@ -59,8 +59,8 @@ export function FileExplorerTable() {
       {/* Header & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
         <div className="flex items-center gap-2">
-          <FileCode className="w-4 h-4 text-[#E5484D]" />
-          <h4 className="font-semibold text-xs text-[#172033] uppercase tracking-wider font-mono">
+          <FileCode className="w-4 h-4 text-[#4F46E5]" />
+          <h4 className="font-semibold text-xs text-[#0F172A] uppercase tracking-wider font-mono">
             Workspace Source Code Files
           </h4>
           <span className="text-xs text-[#64748B]">({fileList.length} indexed)</span>
@@ -71,7 +71,7 @@ export function FileExplorerTable() {
           <select
             value={selectedLayer}
             onChange={(e) => setSelectedLayer(e.target.value)}
-            className="bg-white border border-[#E2E8F0] text-xs text-[#172033] font-medium rounded-md px-2.5 py-1.5 focus:outline-none focus:border-[#E5484D] shadow-2xs"
+            className="bg-white border border-[#E2E8F0] text-xs text-[#0F172A] font-medium rounded-md px-2.5 py-1.5 focus:outline-none focus:border-[#4F46E5] shadow-2xs"
           >
             {layers.map(l => (
               <option key={l} value={l}>{l}</option>
@@ -86,7 +86,7 @@ export function FileExplorerTable() {
               placeholder="Filter files..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="bg-white border border-[#E2E8F0] rounded-md pl-8 pr-3 py-1.5 text-xs text-[#172033] placeholder-[#94A3B8] focus:outline-none focus:border-[#E5484D] w-40 sm:w-48 shadow-2xs"
+              className="bg-white border border-[#E2E8F0] rounded-md pl-8 pr-3 py-1.5 text-xs text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-[#4F46E5] w-40 sm:w-48 shadow-2xs"
             />
           </div>
         </div>
@@ -121,8 +121,8 @@ export function FileExplorerTable() {
                   className="hover:bg-[#F8FAFC] transition-colors cursor-pointer group"
                   onClick={() => handleOpenFile(file.path)}
                 >
-                  <td className="py-2.5 px-3 font-mono font-medium text-[#172033] flex items-center gap-2">
-                    <FileCode className="w-3.5 h-3.5 text-[#64748B] group-hover:text-[#E5484D] transition-colors" />
+                  <td className="py-2.5 px-3 font-mono font-medium text-[#0F172A] flex items-center gap-2">
+                    <FileCode className="w-3.5 h-3.5 text-[#64748B] group-hover:text-[#4F46E5] transition-colors" />
                     <span>{file.path}</span>
                   </td>
                   <td className="py-2.5 px-3">
@@ -131,7 +131,7 @@ export function FileExplorerTable() {
                     </span>
                   </td>
                   <td className="py-2.5 px-3 font-mono text-[#64748B]">{file.lines}</td>
-                  <td className="py-2.5 px-3 font-mono font-semibold text-[#172033]">{file.complexity}</td>
+                  <td className="py-2.5 px-3 font-mono font-semibold text-[#0F172A]">{file.complexity}</td>
                   <td className="py-2.5 px-3 font-mono">
                     <span className={file.maintainabilityIndex > 75 ? 'text-emerald-700 font-semibold' : 'text-amber-700 font-semibold'}>
                       {file.maintainabilityIndex}%
@@ -139,7 +139,7 @@ export function FileExplorerTable() {
                   </td>
                   <td className="py-2.5 px-3 font-mono">
                     {file.issuesCount > 0 ? (
-                      <span className="text-red-600 font-bold px-1.5 py-0.5 rounded bg-red-50 border border-red-200">
+                      <span className="text-red-600 font-bold px-1.5 py-0.5 rounded bg-[#EEF2FF] border border-[#C7D2FE]">
                         {file.issuesCount}
                       </span>
                     ) : (
@@ -150,7 +150,7 @@ export function FileExplorerTable() {
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                         file.risk === 'High'
-                          ? 'bg-red-50 text-red-600 border border-red-200'
+                          ? 'bg-[#EEF2FF] text-red-600 border border-[#C7D2FE]'
                           : file.risk === 'Medium'
                           ? 'bg-amber-50 text-amber-700 border border-amber-200'
                           : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
@@ -160,7 +160,7 @@ export function FileExplorerTable() {
                     </span>
                   </td>
                   <td className="py-2.5 px-3 text-right">
-                    <span className="inline-flex items-center gap-1 text-[11px] text-[#64748B] group-hover:text-[#E5484D] font-medium">
+                    <span className="inline-flex items-center gap-1 text-[11px] text-[#64748B] group-hover:text-[#4F46E5] font-medium">
                       Open <ChevronRight className="w-3 h-3" />
                     </span>
                   </td>

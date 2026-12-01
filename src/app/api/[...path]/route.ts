@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { executeVmTests } from '@/services/vmTestRunner';
 import * as diff from 'diff';
+import {
+  handleExplainIssue,
+  handleProposeRefactor,
+  handleRagChat,
+  handleGithubRepo,
+  handleZipExtraction,
+} from '@/services/serverlessApi';
 
 const BACKEND_BASE_URL = process.env.BACKEND_API_URL || 'http://127.0.0.1:3008';
+const IS_VERCEL_WITHOUT_BACKEND = !!process.env.VERCEL && !process.env.BACKEND_API_URL;
 
-async function handleFallback(req: NextRequest, path: string, bodyText: string) {
-  // 1. In-process fallback for /api/run-tests
+async function executeServerlessHandler(req: NextRequest, path: string, bodyText: string) {
+  // 1. /api/run-tests
   if (path === 'run-tests' && req.method === 'POST') {
     try {
       const data = bodyText ? JSON.parse(bodyText) : {};
@@ -19,20 +27,20 @@ async function handleFallback(req: NextRequest, path: string, bodyText: string) 
     }
   }
 
-  // 2. In-process fallback for /api/health
+  // 2. /api/health
   if (path === 'health' && req.method === 'GET') {
     return NextResponse.json({
       status: 'online',
       platform: 'RefactorAI Code Intelligence Engine',
-      backendProxy: 'Next.js Integrated Fallback',
+      environment: process.env.VERCEL ? 'Vercel Serverless' : 'Next.js Integrated Runtime',
       groqConfigured: !!process.env.GROQ_API_KEY,
       model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
       nodeVersion: process.version,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 
-  // 3. In-process fallback for /api/generate-patch
+  // 3. /api/generate-patch
   if (path === 'generate-patch' && req.method === 'POST') {
     try {
       const { filePath, originalCode = '', refactoredCode = '' } = bodyText ? JSON.parse(bodyText) : {};
@@ -47,8 +55,8 @@ async function handleFallback(req: NextRequest, path: string, bodyText: string) 
       return new NextResponse(patchText, {
         headers: {
           'Content-Type': 'text/plain',
-          'Content-Disposition': `attachment; filename="patchpilot-${filePath.replace(/[\/\\]/g, '-')}.patch"`
-        }
+          'Content-Disposition': `attachment; filename="patchpilot-${filePath.replace(/[/\\\\]/g, '-')}.patch"`,
+        },
       });
     } catch (patchErr: any) {
       return NextResponse.json(
@@ -58,12 +66,69 @@ async function handleFallback(req: NextRequest, path: string, bodyText: string) 
     }
   }
 
-  // 4. Detailed error for endpoints that require external Groq inference when server.js is offline
+  // 4. /api/explain-issue
+  if (path === 'explain-issue' && req.method === 'POST') {
+    try {
+      const data = bodyText ? JSON.parse(bodyText) : {};
+      const result = await handleExplainIssue(data);
+      return NextResponse.json(result);
+    } catch (err: any) {
+      return NextResponse.json({ error: err.message }, { status: 500 });
+    }
+  }
+
+  // 5. /api/propose-refactor
+  if (path === 'propose-refactor' && req.method === 'POST') {
+    try {
+      const data = bodyText ? JSON.parse(bodyText) : {};
+      const result = await handleProposeRefactor(data);
+      return NextResponse.json(result);
+    } catch (err: any) {
+      return NextResponse.json({ error: err.message }, { status: 500 });
+    }
+  }
+
+  // 6. /api/rag-chat
+  if (path === 'rag-chat' && req.method === 'POST') {
+    try {
+      const data = bodyText ? JSON.parse(bodyText) : {};
+      const result = await handleRagChat(data);
+      return NextResponse.json(result);
+    } catch (err: any) {
+      return NextResponse.json({ error: err.message }, { status: 500 });
+    }
+  }
+
+  // 7. /api/github-repo
+  if (path === 'github-repo' && req.method === 'POST') {
+    try {
+      const data = bodyText ? JSON.parse(bodyText) : {};
+      const result = await handleGithubRepo(data);
+      return NextResponse.json(result);
+    } catch (err: any) {
+      return NextResponse.json({ error: err.message }, { status: 500 });
+    }
+  }
+
+  // 8. /api/upload-zip
+  if (path === 'upload-zip' && req.method === 'POST') {
+    try {
+      const formData = await req.formData();
+      const zipFile = formData.get('zipFile') as File | null;
+      if (!zipFile) {
+        return NextResponse.json({ error: 'No ZIP archive file provided in request.' }, { status: 400 });
+      }
+      const buffer = await zipFile.arrayBuffer();
+      const result = await handleZipExtraction(buffer, zipFile.name || 'repository.zip');
+      return NextResponse.json(result);
+    } catch (err: any) {
+      return NextResponse.json({ error: err.message }, { status: 500 });
+    }
+  }
+
   return NextResponse.json(
-    {
-      error: `Backend daemon is not running on port 3008. Please run "npm run server" or "npm run dev:all" in your terminal to start the Express intelligence engine.`
-    },
-    { status: 503 }
+    { error: `Endpoint /api/${path} not recognized or method ${req.method} not allowed.` },
+    { status: 404 }
   );
 }
 
@@ -71,18 +136,33 @@ async function proxyRequest(req: NextRequest, { params }: { params: Promise<{ pa
   const resolvedParams = await params;
   const path = resolvedParams.path.join('/');
   const search = req.nextUrl.search;
-  const targetUrl = `${BACKEND_BASE_URL}/api/${path}${search}`;
 
+  // On Vercel without external BACKEND_API_URL configured, run serverless handlers immediately
+  if (IS_VERCEL_WITHOUT_BACKEND) {
+    const isGetOrHead = req.method === 'GET' || req.method === 'HEAD';
+    let bodyText = '';
+    if (!isGetOrHead && !req.headers.get('content-type')?.includes('multipart/form-data')) {
+      try {
+        bodyText = await req.clone().text();
+      } catch {
+        // Body reading error
+      }
+    }
+    return executeServerlessHandler(req, path, bodyText);
+  }
+
+  // Otherwise, attempt to proxy to configured backend service
+  const targetUrl = `${BACKEND_BASE_URL}/api/${path}${search}`;
   const isGetOrHead = req.method === 'GET' || req.method === 'HEAD';
   let bodyBuffer: ArrayBuffer | undefined = undefined;
   let bodyText = '';
 
   if (!isGetOrHead) {
     try {
-      bodyBuffer = await req.arrayBuffer();
+      bodyBuffer = await req.clone().arrayBuffer();
       bodyText = new TextDecoder().decode(bodyBuffer);
     } catch {
-      // Ignore body read errors
+      // Body reading error
     }
   }
 
@@ -90,14 +170,13 @@ async function proxyRequest(req: NextRequest, { params }: { params: Promise<{ pa
     const headers = new Headers(req.headers);
     headers.delete('host');
 
-    // Attempt to proxy to the Express server running on port 3008
     const response = await fetch(targetUrl, {
       method: req.method,
       headers,
       body: bodyBuffer,
       // @ts-ignore
       duplex: 'half',
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(4000),
     });
 
     const responseHeaders = new Headers(response.headers);
@@ -108,10 +187,9 @@ async function proxyRequest(req: NextRequest, { params }: { params: Promise<{ pa
       statusText: response.statusText,
       headers: responseHeaders,
     });
-  } catch (err: any) {
-    // If backend connection fails (port 3008 not running), invoke graceful in-process fallback
-    console.warn(`[Next.js API Proxy] Port 3008 not reachable for /api/${path}. Using integrated fallback.`);
-    return handleFallback(req, path, bodyText);
+  } catch {
+    // If backend connection fails (port 3008 not running), fallback to integrated serverless handler
+    return executeServerlessHandler(req, path, bodyText);
   }
 }
 

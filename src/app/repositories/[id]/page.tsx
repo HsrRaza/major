@@ -2,14 +2,11 @@
 
 import React, { use } from 'react';
 import { useRouter } from 'next/navigation';
-import { 
-  FolderGit2, 
-  ArrowLeft, 
-  Sparkles
-} from 'lucide-react';
+import { FolderGit2, ArrowLeft, Sparkles, Network, SearchCode } from 'lucide-react';
 import { useRepoStore } from '@/stores/repoStore';
 import { Button } from '@/components/ui/Button';
 import { FileExplorerTable } from '@/components/dashboard/FileExplorerTable';
+import { PageHeader } from '@/components/ui/Primitives';
 
 export default function RepositoryDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
@@ -19,50 +16,56 @@ export default function RepositoryDetailPage({ params }: { params: Promise<{ id:
   const { repositories, setActiveRepoId } = useRepoStore();
   const repo = repositories.find((r) => r.id === repoId) || repositories[0];
 
-  const handleActivateAndOpen = () => {
+  const handleActivateAndGo = (path: string) => {
     setActiveRepoId(repo.id);
-    router.push('/dashboard');
+    router.push(path);
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-5 animate-fadeIn">
-      {/* Header bar */}
-      <div className="surface-card p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white border border-[#E2E8F0]">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push('/repositories')}
-            className="text-[#64748B] hover:text-[#172033]"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
+    <div className="space-y-6 animate-fadeIn">
+      <PageHeader
+        title={repo.owner ? `${repo.owner}/${repo.name}` : repo.name}
+        description={repo.description || 'Repository file breakdown and metrics.'}
+        badge={
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#EEF2FF] text-[#4F46E5] border border-[#C7D2FE]">
+            <FolderGit2 className="w-3.5 h-3.5" />
+            <span>{Object.keys(repo.files).length} files</span>
+          </span>
+        }
+        actions={
+          <>
+            <Button variant="ghost" size="sm" onClick={() => router.push('/repositories')}>
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back</span>
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => handleActivateAndGo(`/architecture/${repo.id}`)}
+            >
+              <Network className="w-3.5 h-3.5" />
+              <span>Architecture</span>
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => handleActivateAndGo(`/analysis/${repo.id}`)}
+            >
+              <SearchCode className="w-3.5 h-3.5" />
+              <span>Analysis</span>
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => handleActivateAndGo('/dashboard')}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Open in Dashboard</span>
+            </Button>
+          </>
+        }
+      />
 
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-[#172033] flex items-center gap-2">
-              <FolderGit2 className="w-5 h-5 text-[#E5484D]" />
-              <span>{repo.owner ? `${repo.owner}/${repo.name}` : repo.name}</span>
-            </h2>
-            <p className="text-xs text-[#64748B] font-sans mt-0.5">
-              {repo.description || 'Workspace configuration and file architecture.'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={handleActivateAndOpen}
-            className="text-xs"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Open in Dashboard</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Files Table */}
       <FileExplorerTable />
     </div>
   );

@@ -11,25 +11,25 @@ export const CustomNode = memo(({ data, selected }: { data: GraphNodeData; selec
 
   return (
     <div
-      className={`px-3.5 py-3 rounded-lg border shadow-xs transition-all font-mono text-xs min-w-[200px] select-none ${
+      className={`px-3.5 py-3 rounded-xl border transition-all text-xs min-w-[210px] select-none bg-white ${
         selected
-          ? 'ring-2 ring-[#E5484D] border-[#E5484D] bg-white shadow-md'
+          ? 'ring-2 ring-[#4F46E5] border-[#4F46E5] shadow-md'
           : isCircular
-          ? 'border-red-300 bg-red-50/80 shadow-xs'
-          : isHotspot
-          ? 'border-amber-300 bg-amber-50/80 shadow-xs'
-          : 'border-[#E2E8F0] bg-white hover:border-[#CBD5E1] shadow-2xs'
+            ? 'border-[#FECACA] bg-[#FEF2F2]/60 shadow-2xs'
+            : isHotspot
+              ? 'border-[#FDE68A] bg-[#FFFBEB]/60 shadow-2xs'
+              : 'border-[#E2E8F0] hover:border-[#CBD5E1] shadow-2xs'
       }`}
     >
       <Handle
         type="target"
         position={Position.Left}
-        className="!w-2.5 !h-2.5 !bg-[#E5484D] !border-2 !border-white shadow-xs"
+        className="!w-2.5 !h-2.5 !bg-[#4F46E5] !border-2 !border-white"
       />
 
-      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#E2E8F0]">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0]">
         <span
-          className="text-[10px] uppercase px-1.5 py-0.5 rounded font-bold font-mono"
+          className="text-[10px] uppercase px-2 py-0.5 rounded-full font-semibold"
           style={{
             backgroundColor: `${data.color}15`,
             color: data.color,
@@ -42,35 +42,35 @@ export const CustomNode = memo(({ data, selected }: { data: GraphNodeData; selec
         <div className="flex items-center gap-1">
           {isCircular && (
             <span
-              className="flex items-center gap-1 text-[9px] text-red-600 font-bold bg-red-100 px-1.5 py-0.5 rounded border border-red-200"
+              className="flex items-center gap-1 text-[10px] text-[#DC2626] font-semibold bg-[#FEF2F2] px-1.5 py-0.5 rounded-full border border-[#FECACA]"
               title="Circular Dependency Loop"
             >
               <AlertTriangle className="w-2.5 h-2.5" />
-              CYCLE
+              Cycle
             </span>
           )}
           {isHotspot && (
             <span
-              className="flex items-center gap-1 text-[9px] text-amber-700 font-bold bg-amber-100 px-1.5 py-0.5 rounded border border-amber-200"
+              className="flex items-center gap-1 text-[10px] text-[#D97706] font-semibold bg-[#FFFBEB] px-1.5 py-0.5 rounded-full border border-[#FDE68A]"
               title="Architectural Hotspot"
             >
               <Flame className="w-2.5 h-2.5" />
-              HOT
+              Hotspot
             </span>
           )}
         </div>
       </div>
 
-      <div className="pt-2 flex items-center gap-1.5 text-[#172033] font-semibold truncate">
-        <FileCode className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-        <span className="truncate">{data.label}</span>
+      <div className="pt-2.5 flex items-center gap-2 text-[#0F172A] font-semibold truncate">
+        <FileCode className="w-3.5 h-3.5 text-[#4F46E5] shrink-0" />
+        <span className="truncate font-mono text-[12px]">{data.label}</span>
       </div>
 
-      <div className="flex items-center justify-between text-[11px] text-[#64748B] pt-2 font-mono">
-        <span>LOC: {data.lines}</span>
-        <span>Complexity: {data.complexity}</span>
+      <div className="flex items-center justify-between text-[11px] text-[#475569] pt-2 tabular-nums">
+        <span>{data.lines} LOC</span>
+        <span>CC: {data.complexity}</span>
         {data.issuesCount > 0 && (
-          <span className="text-red-600 font-bold">
+          <span className="text-[#DC2626] font-semibold">
             {data.issuesCount} issue{data.issuesCount > 1 ? 's' : ''}
           </span>
         )}
@@ -79,7 +79,7 @@ export const CustomNode = memo(({ data, selected }: { data: GraphNodeData; selec
       <Handle
         type="source"
         position={Position.Right}
-        className="!w-2.5 !h-2.5 !bg-[#64748B] !border-2 !border-white shadow-xs"
+        className="!w-2.5 !h-2.5 !bg-[#94A3B8] !border-2 !border-white"
       />
     </div>
   );

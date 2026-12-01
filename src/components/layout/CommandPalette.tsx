@@ -118,10 +118,10 @@ export function CommandPalette({ isOpen, onClose, onOpenImporter }: CommandPalet
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 p-4 bg-slate-900/40 backdrop-blur-xs animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 p-4 bg-[#0F172A]/35 backdrop-blur-[2px] animate-fadeIn">
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="relative w-full max-w-xl rounded-xl bg-white border border-[#E2E8F0] shadow-2xl overflow-hidden z-10 text-xs">
+      <div className="relative w-full max-w-xl rounded-xl bg-white border border-[#E2E8F0] shadow-xl overflow-hidden z-10 text-xs">
         {/* Search Input Bar */}
         <div className="flex items-center gap-3 px-4 py-3 border-b border-[#E2E8F0] bg-white">
           <Search className="w-4 h-4 text-[#94A3B8] shrink-0" />
@@ -131,18 +131,18 @@ export function CommandPalette({ isOpen, onClose, onOpenImporter }: CommandPalet
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
-            className="w-full bg-transparent text-sm text-[#172033] placeholder-[#94A3B8] focus:outline-none"
+            className="w-full bg-transparent text-sm text-[#0F172A] placeholder-[#94A3B8] focus:outline-none"
           />
           <button
             onClick={onClose}
-            className="p-1 rounded-md text-[#94A3B8] hover:text-[#172033] hover:bg-[#F1F5F9]"
+            className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Results List */}
-        <div className="max-h-96 overflow-y-auto p-2 space-y-1">
+        <div className="max-h-96 overflow-y-auto p-2 space-y-0.5">
           {filtered.length === 0 ? (
             <div className="p-8 text-center text-[#94A3B8]">
               No commands or files matching &ldquo;{query}&rdquo;
@@ -154,13 +154,13 @@ export function CommandPalette({ isOpen, onClose, onOpenImporter }: CommandPalet
                 <button
                   key={idx}
                   onClick={cmd.action}
-                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-[#172033] hover:bg-[#F8FAFC] transition-colors group cursor-pointer"
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-[#0F172A] hover:bg-[#EEF2FF] hover:text-[#4F46E5] transition-colors group cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5 truncate">
-                    <Icon className="w-4 h-4 text-[#64748B] group-hover:text-[#E5484D] shrink-0 transition-colors" />
-                    <span className="truncate font-medium">{cmd.label}</span>
+                    <Icon className="w-4 h-4 text-[#94A3B8] group-hover:text-[#4F46E5] shrink-0 transition-colors" />
+                    <span className="truncate font-medium text-[13px]">{cmd.label}</span>
                   </div>
-                  <span className="text-[10px] text-[#94A3B8] bg-[#F1F5F9] px-2 py-0.5 rounded border border-[#E2E8F0] shrink-0">
+                  <span className="text-[11px] font-medium text-[#475569] bg-[#F8FAFC] px-2 py-0.5 rounded-md border border-[#E2E8F0] shrink-0">
                     {cmd.group}
                   </span>
                 </button>

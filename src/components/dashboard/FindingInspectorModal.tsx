@@ -96,9 +96,9 @@ export function FindingInspectorModal({ issue, onClose }: FindingInspectorModalP
             {issue.severity}
           </span>
           <div>
-            <h3 className="text-sm font-bold text-[#172033] font-mono">{issue.title}</h3>
+            <h3 className="text-sm font-bold text-[#0F172A] font-mono">{issue.title}</h3>
             <p className="text-xs text-[#64748B] font-mono mt-0.5 flex items-center gap-1.5">
-              <FileCode className="w-3.5 h-3.5 text-[#E5484D]" />
+              <FileCode className="w-3.5 h-3.5 text-[#4F46E5]" />
               <span>{issue.filePath}</span>
               <span className="text-[#CBD5E1]">•</span>
               <span>Line {issue.line}:{issue.column}</span>
@@ -107,7 +107,7 @@ export function FindingInspectorModal({ issue, onClose }: FindingInspectorModalP
         </div>
       }
     >
-      <div className="space-y-4 text-xs text-[#172033]">
+      <div className="space-y-4 text-xs text-[#0F172A]">
         {/* Code Snippet Box */}
         {issue.codeSnippet && (
           <div className="space-y-1.5">
@@ -121,12 +121,12 @@ export function FindingInspectorModal({ issue, onClose }: FindingInspectorModalP
         {/* AI Diagnostic Explanation */}
         <div className="space-y-3 pt-2">
           <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
-            <div className="flex items-center gap-2 text-[#172033] font-semibold">
-              <Sparkles className="w-4 h-4 text-[#E5484D]" />
+            <div className="flex items-center gap-2 text-[#0F172A] font-semibold">
+              <Sparkles className="w-4 h-4 text-[#4F46E5]" />
               <span>Structured Groq Diagnostic Report</span>
             </div>
             {isLoading && (
-              <span className="flex items-center gap-1.5 text-xs text-[#E5484D] font-mono">
+              <span className="flex items-center gap-1.5 text-xs text-[#4F46E5] font-mono">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                 Querying Llama-3.3-70b...
               </span>
@@ -137,7 +137,7 @@ export function FindingInspectorModal({ issue, onClose }: FindingInspectorModalP
             <div className="space-y-3 font-sans text-xs">
               <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
                 <span className="font-mono text-xs text-amber-700 font-bold block">What is wrong:</span>
-                <p className="text-[#172033] leading-relaxed">{explanation.whatsWrong}</p>
+                <p className="text-[#0F172A] leading-relaxed">{explanation.whatsWrong}</p>
               </div>
 
               <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
@@ -147,7 +147,7 @@ export function FindingInspectorModal({ issue, onClose }: FindingInspectorModalP
 
               <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] space-y-1">
                 <span className="font-mono text-xs text-emerald-700 font-bold block">Recommended Refactoring Approach:</span>
-                <p className="text-[#172033] leading-relaxed">{explanation.howToFix}</p>
+                <p className="text-[#0F172A] leading-relaxed">{explanation.howToFix}</p>
               </div>
 
               {explanation.expectedBenefits && explanation.expectedBenefits.length > 0 && (

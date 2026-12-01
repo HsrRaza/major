@@ -21,12 +21,17 @@ export function EmptyState({
   className,
 }: EmptyStateProps) {
   return (
-    <div className={cn('surface-card p-10 text-center flex flex-col items-center justify-center space-y-3 bg-white', className)}>
-      <div className="w-12 h-12 rounded-xl bg-red-50 border border-red-100 flex items-center justify-center text-[#E5484D]">
-        <Icon className="w-6 h-6 text-[#E5484D]" />
+    <div
+      className={cn(
+        'bg-white border border-[#E2E8F0] rounded-xl p-10 text-center flex flex-col items-center justify-center space-y-3 shadow-2xs',
+        className
+      )}
+    >
+      <div className="w-12 h-12 rounded-xl bg-[#EEF2FF] border border-[#C7D2FE]/60 flex items-center justify-center text-[#4F46E5]">
+        <Icon className="w-6 h-6" />
       </div>
-      <h3 className="text-sm font-bold text-[#172033] font-mono tracking-tight">{title}</h3>
-      <p className="text-xs text-[#64748B] max-w-sm leading-relaxed font-sans">{description}</p>
+      <h3 className="text-[15px] font-semibold text-[#0F172A] tracking-tight">{title}</h3>
+      <p className="text-[13px] text-[#475569] max-w-sm leading-relaxed">{description}</p>
       {actionLabel && onAction && (
         <div className="pt-2">
           <Button variant="primary" size="sm" onClick={onAction}>
@@ -40,6 +45,6 @@ export function EmptyState({
 
 export function SkeletonLoader({ className }: { className?: string }) {
   return (
-    <div className={cn('animate-pulse rounded-md bg-[#F1F5F9] border border-[#E2E8F0]', className)} />
+    <div className={cn('animate-pulse rounded-lg bg-[#F1F5F9] border border-[#E2E8F0]', className)} />
   );
 }

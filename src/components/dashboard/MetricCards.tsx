@@ -24,7 +24,7 @@ export function MetricCards({ subScores, averageComplexity, totalLines }: Metric
       score: subScores.maintainability,
       icon: Wrench,
       description: 'Single Responsibility & modularity',
-      color: '#E5484D',
+      color: '#4F46E5',
     },
     {
       title: 'Complexity',
@@ -52,7 +52,7 @@ export function MetricCards({ subScores, averageComplexity, totalLines }: Metric
       score: subScores.architecture,
       icon: Layers,
       description: 'Directed cycles & instability',
-      color: '#E5484D',
+      color: '#4F46E5',
     },
     {
       title: 'Testing',
@@ -82,7 +82,7 @@ export function MetricCards({ subScores, averageComplexity, totalLines }: Metric
 
             <div>
               <div className="flex items-baseline gap-1.5 font-mono">
-                <span className="text-xl font-bold text-[#172033]">{m.score}</span>
+                <span className="text-xl font-bold text-[#0F172A]">{m.score}</span>
                 <span className="text-xs text-[#94A3B8]">/100</span>
               </div>
 
@@ -92,7 +92,7 @@ export function MetricCards({ subScores, averageComplexity, totalLines }: Metric
                   className="h-full rounded-full transition-all duration-500"
                   style={{
                     width: `${m.score}%`,
-                    backgroundColor: isOptimal ? '#16A36A' : isWarning ? '#E9A23B' : '#E5484D',
+                    backgroundColor: isOptimal ? '#16A36A' : isWarning ? '#E9A23B' : '#4F46E5',
                   }}
                 />
               </div>

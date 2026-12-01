@@ -99,15 +99,15 @@ git push origin ${cleanBranch}`;
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-red-50 text-[#E5484D] border border-red-200">
-              <GitPullRequest className="w-5 h-5 text-[#E5484D]" />
+            <div className="p-2 rounded-lg bg-[#EEF2FF] text-[#4F46E5] border border-[#C7D2FE]">
+              <GitPullRequest className="w-5 h-5 text-[#4F46E5]" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-[#172033] font-mono tracking-tight uppercase">
+                <h3 className="text-sm font-bold text-[#0F172A] font-mono tracking-tight uppercase">
                   Pull Request Generator
                 </h3>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-red-50 text-[#E5484D] border border-red-200 font-bold">
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#EEF2FF] text-[#4F46E5] border border-[#C7D2FE] font-bold">
                   GITHUB AUTOMATION
                 </span>
               </div>
@@ -118,7 +118,7 @@ git push origin ${cleanBranch}`;
           </div>
           <button 
             onClick={onClose}
-            className="p-1.5 rounded-md hover:bg-[#F1F5F9] text-[#94A3B8] hover:text-[#172033] transition-colors"
+            className="p-1.5 rounded-md hover:bg-[#F1F5F9] text-[#94A3B8] hover:text-[#0F172A] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -128,7 +128,7 @@ git push origin ${cleanBranch}`;
         <div className="space-y-3.5">
           <div className="space-y-1">
             <label className="text-[11px] text-[#64748B] block uppercase font-bold">PR Title</label>
-            <div className="p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-[#172033] font-bold truncate">
+            <div className="p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] font-bold truncate">
               {prTitle}
             </div>
           </div>
@@ -138,7 +138,7 @@ git push origin ${cleanBranch}`;
               <label className="text-[10px] uppercase font-bold text-[#64748B]">Markdown Summary</label>
               <button
                 onClick={handleCopyMarkdown}
-                className="text-xs text-[#E5484D] hover:text-[#D9363E] flex items-center gap-1 font-semibold cursor-pointer"
+                className="text-xs text-[#4F46E5] hover:text-[#4338CA] flex items-center gap-1 font-semibold cursor-pointer"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Copied Markdown' : 'Copy Markdown'}</span>
@@ -148,7 +148,7 @@ git push origin ${cleanBranch}`;
               readOnly
               rows={7}
               value={prBody}
-              className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3 text-xs text-[#172033] font-mono resize-none focus:outline-none"
+              className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-3 text-xs text-[#0F172A] font-mono resize-none focus:outline-none"
             />
           </div>
 
@@ -156,12 +156,12 @@ git push origin ${cleanBranch}`;
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <label className="text-[10px] uppercase font-bold text-[#64748B] flex items-center gap-1.5">
-                <Terminal className="w-3.5 h-3.5 text-[#E5484D]" />
+                <Terminal className="w-3.5 h-3.5 text-[#4F46E5]" />
                 <span>Git CLI Commands</span>
               </label>
               <button
                 onClick={handleCopyGitCommand}
-                className="text-xs text-[#E5484D] hover:text-[#D9363E] flex items-center gap-1 font-semibold cursor-pointer"
+                className="text-xs text-[#4F46E5] hover:text-[#4338CA] flex items-center gap-1 font-semibold cursor-pointer"
               >
                 {copiedGitCmd ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedGitCmd ? 'Copied' : 'Copy'}</span>
@@ -176,7 +176,7 @@ git push origin ${cleanBranch}`;
         {/* Footer Actions */}
         <div className="flex items-center justify-between pt-3 border-t border-[#E2E8F0]">
           <span className="text-[11px] text-[#64748B]">
-            Target: <strong className="text-[#172033]">{repoName}</strong> • {cleanBranch}
+            Target: <strong className="text-[#0F172A]">{repoName}</strong> • {cleanBranch}
           </span>
           <div className="flex items-center gap-2">
             <Button
