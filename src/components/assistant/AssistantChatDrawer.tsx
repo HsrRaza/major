@@ -33,7 +33,7 @@ export function AssistantChatDrawer({ onClose }: { onClose: () => void }) {
     {
       id: 'init',
       sender: 'ai',
-      text: `Hello! I am your RefactorAI Assistant powered by Groq Llama-3.3-70b. I have indexed ${activeRepo?.name || 'the active workspace'}. Ask me questions regarding architectural patterns, security vulnerabilities, or refactoring strategies.`,
+      text: `Hello! I am your RefactorAI Assistant powered by Groq. I have indexed ${activeRepo?.name || 'the active workspace'}. Ask me questions regarding architectural patterns, security vulnerabilities, or refactoring strategies.`,
     },
   ]);
   const [input, setInput] = useState('');
@@ -88,7 +88,7 @@ export function AssistantChatDrawer({ onClose }: { onClose: () => void }) {
         {
           id: `err-${Date.now()}`,
           sender: 'ai',
-          text: `Error contacting AI assistant: ${err.message}. Ensure backend is running on port 3008 and GROQ_API_KEY is configured in .env.`,
+          text: `Error contacting AI assistant: ${err.message}`,
         },
       ]);
     } finally {
@@ -123,7 +123,7 @@ export function AssistantChatDrawer({ onClose }: { onClose: () => void }) {
             </div>
             <div className="flex items-center gap-1.5 text-[10px] text-[#64748B]">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-              <span>Groq Llama-3.3-70b</span>
+              <span>Groq</span>
             </div>
           </div>
         </div>
@@ -185,7 +185,7 @@ export function AssistantChatDrawer({ onClose }: { onClose: () => void }) {
         {isSending && (
           <div className="flex items-center gap-2 p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-xs text-[#64748B]">
             <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#4F46E5]" />
-            <span>Consulting Groq Llama-3.3-70b inference engine...</span>
+            <span>Consulting Groq inference engine...</span>
           </div>
         )}
       </div>

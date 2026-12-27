@@ -32,7 +32,11 @@ import {
 } from '@/components/ui/Primitives';
 
 const DiffEditor = dynamic(
-  () => import('@monaco-editor/react').then((mod) => mod.DiffEditor),
+  async () => {
+    const { loader, DiffEditor } = await import('@monaco-editor/react');
+    loader.config({ paths: { vs: '/monaco/vs' } });
+    return DiffEditor;
+  },
   {
     ssr: false,
     loading: () => (
@@ -111,7 +115,7 @@ export function RefactoringStudio() {
       linesBefore: metricsDelta?.linesBefore || originalCode.split('\n').length,
       linesAfter: metricsDelta?.linesAfter || proposal.refactoredCode.split('\n').length,
       status: 'Applied',
-      model: 'Groq Llama-3.3-70b',
+      model: 'Groq',
       timestamp: new Date().toISOString(),
     };
 

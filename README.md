@@ -12,7 +12,7 @@
 [![React](https://img.shields.io/badge/React-19-blue?style=for-the-badge&logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
-[![Groq SDK](https://img.shields.io/badge/Groq_LLM-Llama_3.3_70B-orange?style=for-the-badge)](https://groq.com/)
+[![Groq SDK](https://img.shields.io/badge/Groq_LLM-GPT_OSS_20B-orange?style=for-the-badge)](https://groq.com/)
 [![Node.js](https://img.shields.io/badge/Node.js-v18%2B%20%2F%20v20%2B-green?style=for-the-badge&logo=node.js)](https://nodejs.org/)
 [![License](https://img.shields.io/badge/License-MIT-purple?style=for-the-badge)](LICENSE)
 
@@ -49,7 +49,7 @@ In enterprise software engineering, legacy codebases accumulate hidden anti-patt
 
 PatchPilot solves this by combining:
 1. **Deterministic Static AST Analysis** using `@babel/parser` for precise syntactical and architectural inspection.
-2. **Generative AI Diagnostics & Refactoring** powered by Groq's high-throughput Llama-3.3-70B model.
+2. **Generative AI Diagnostics & Refactoring** powered by Groq's high-throughput GPT-OSS-20B model.
 3. **Interactive Architectural Dependency Graphs** built on React Flow (`@xyflow/react`) with circular cycle detection.
 4. **Sandboxed In-Memory Test Execution** via Node.js `node:vm` to verify refactored code and prevent regressions before code changes are committed.
 5. **Interactive Monaco Diff Studio** with RFC-compliant `.patch` generation and PR authoring.
@@ -82,7 +82,7 @@ PatchPilot solves this by combining:
 - **Coupling & Fan-Out Metrics**: Identifies central god-modules and architectural bottlenecks.
 
 ### ⚡ 4. AI-Powered Refactoring Studio (Monaco Editor)
-- **High-Speed Inference via Groq**: Utilizes `llama-3.3-70b-versatile` with low latency for intelligent code refactoring.
+- **High-Speed Inference via Groq**: Utilizes `openai/gpt-oss-20b` with low latency for intelligent code refactoring.
 - **Monaco Diff Viewer**: Side-by-side and inline unified diff views with syntax highlighting.
 - **Quantitative Delta Metrics**: Measures and displays exact improvements in Cyclomatic Complexity and Lines of Code (LOC) before vs. after refactoring.
 - **One-Click Patch & PR Generation**:
@@ -129,7 +129,7 @@ flowchart TD
     end
 
     subgraph AI["AI Cloud Provider"]
-        Groq["Groq Cloud API (Llama-3.3-70B-Versatile)"]
+        Groq["Groq Cloud API (GPT-OSS-20B)"]
     end
 
     UI --> Zustand
@@ -162,7 +162,7 @@ flowchart TD
 | **Backend & Runtime** | [Node.js](https://nodejs.org/) (v18+ / v20+), [Express 5](https://expressjs.com/) |
 | **AST Parser & Metrics** | [`@babel/parser`](https://babeljs.io/docs/babel-parser) |
 | **Sandboxed Testing** | Node.js native [`node:vm`](https://nodejs.org/api/vm.html) |
-| **AI Inference** | [Groq SDK](https://groq.com/) (`llama-3.3-70b-versatile`) |
+| **AI Inference** | [Groq SDK](https://groq.com/) (`openai/gpt-oss-20b`) |
 | **File Processing** | [`jszip`](https://stuk.github.io/jszip/), [`multer`](https://github.com/expressjs/multer) |
 
 ---
@@ -266,7 +266,7 @@ PORT=3008
 
 # Groq Cloud API Key
 GROQ_API_KEY=gsk_your_groq_api_key_here
-GROQ_MODEL=llama-3.3-70b-versatile
+GROQ_MODEL=openai/gpt-oss-20b
 
 # Next.js Backend Proxy Target
 BACKEND_API_URL=http://127.0.0.1:3008

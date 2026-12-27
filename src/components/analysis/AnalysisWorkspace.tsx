@@ -32,6 +32,8 @@ import {
 
 export function AnalysisWorkspace() {
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+  React.useEffect(() => setMounted(true), []);
   const { analysisResult, getActiveRepo, activeRepoId, isAnalyzing, runAnalysis } = useRepoStore();
   const { generateProposal } = useRefactorStore();
   const activeRepo = getActiveRepo();
@@ -127,7 +129,7 @@ export function AnalysisWorkspace() {
     <div className="space-y-6 animate-fadeIn">
       <PageHeader
         title={activeRepo?.owner ? `${activeRepo.owner}/${activeRepo.name}` : activeRepo?.name || 'Code Analysis'}
-        description={`Static AST analysis completed ${new Date(timestamp).toLocaleString()}`}
+        description={mounted ? `Static AST analysis completed ${new Date(timestamp).toLocaleString()}` : "Static AST analysis completed"}
         badge={<HealthScoreIndicator score={healthScore} grade={healthGrade} />}
         actions={
           <Button variant="primary" size="sm" onClick={() => runAnalysis()} isLoading={isAnalyzing}>

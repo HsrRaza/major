@@ -52,7 +52,7 @@ export function PRGeneratorModal({
 ### 📌 Summary of Changes
 - **Target File:** \`${targetFile}\`
 - **Architectural Goal:** ${problemSummary || 'Extracted modular logic and reduced cyclomatic complexity'}
-- **Inference Engine:** Groq Llama-3.3-70b Versatile
+- **Inference Engine:** Groq
 
 ### 📊 Code Quality & Complexity Telemetry
 - **Cyclomatic Complexity:** Reduced from **${complexityBefore}** → **${complexityAfter}** ${complexityDelta > 0 ? `(-${complexityDelta} branch points)` : ''}

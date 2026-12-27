@@ -132,12 +132,17 @@ export async function chatRagApi(payload: {
   repoName?: string;
 }): Promise<RagChatResponse> {
   const res = await fetch('/api/rag-chat', {
+    signal: AbortSignal.timeout(32000),
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
 
-  return res.json();
+  const data = await res.json();
+  if (!res.ok || data.error) {
+    throw new Error(data.error || `Chat request failed (${res.status})`);
+  }
+  return data;
 }
 
 export async function downloadPatchFile(payload: {

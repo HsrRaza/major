@@ -3,7 +3,7 @@ import * as diff from 'diff';
 import JSZip from 'jszip';
 import { parse } from '@babel/parser';
 
-const GROQ_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
 
 /**
  * Lazily initialize Groq client from environment
@@ -12,7 +12,7 @@ function getGroqClient(): Groq | null {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return null;
   try {
-    return new Groq({ apiKey });
+    return new Groq({ maxRetries: 0, apiKey });
   } catch (err: any) {
     console.warn('[Serverless API] Groq SDK init error:', err.message);
     return null;
@@ -47,6 +47,7 @@ export async function callGroqLLM(
           { role: 'user', content: prompt },
         ],
         model,
+        ...(model.startsWith('openai/gpt-oss-') ? { reasoning_effort: 'low' } : {}),
         temperature: 0.1,
         max_tokens: 4000,
       },
@@ -54,10 +55,12 @@ export async function callGroqLLM(
     );
 
     clearTimeout(timeoutId);
-    return chatCompletion.choices[0]?.message?.content || '';
+    const reply = chatCompletion.choices[0]?.message?.content?.trim();
+    if (!reply) throw new Error('Groq returned an empty reply. Try a shorter request.');
+    return reply;
   } catch (error: any) {
     clearTimeout(timeoutId);
-    if (error.name === 'AbortError') {
+    if (controller.signal.aborted || error.name === 'AbortError') {
       throw new Error(`Groq API request timed out after ${timeoutMs / 1000} seconds.`);
     }
     throw error;
@@ -295,7 +298,7 @@ export async function handleRagChat(body: any) {
       reply: `Groq AI is currently offline (GROQ_API_KEY missing). Based on local static analysis of \`${repoName}\`:
 1. Check **Architecture Graph** to review circular dependency paths.
 2. Review **Issue Explorer** for Critical security and performance findings.
-3. Once GROQ_API_KEY is configured in your Vercel project settings, Groq Llama-3.3-70b will provide interactive context-aware architectural answers.`,
+3. Once GROQ_API_KEY is configured in your Vercel project settings, Groq will provide interactive context-aware architectural answers.`,
     };
   }
 
@@ -307,7 +310,7 @@ export async function handleRagChat(body: any) {
 
     keywords.forEach((kw: string) => {
       if (lowerPath.includes(kw)) score += 5;
-      const matches = (lowerContent.match(new RegExp(kw, 'g')) || []).length;
+      const matches = lowerContent.split(kw, 11).length - 1;
       score += Math.min(matches, 10);
     });
 

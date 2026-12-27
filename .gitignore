@@ -48,3 +48,6 @@ build/
 
 # OS files
 .DS_Store
+
+# Generated Monaco browser assets
+/public/monaco/

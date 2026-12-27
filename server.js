@@ -13,7 +13,7 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3008;
 const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
-const GROQ_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
 
 // Express middleware
 app.use(cors());
@@ -30,7 +30,7 @@ const upload = multer({
 let groq = null;
 if (GROQ_API_KEY) {
   try {
-    groq = new Groq({ apiKey: GROQ_API_KEY });
+    groq = new Groq({ maxRetries: 0, apiKey: GROQ_API_KEY });
   } catch (err) {
     console.warn('[PatchPilot Server] Groq SDK init warning:', err.message);
   }
@@ -57,15 +57,18 @@ async function callGroqLLM(prompt, systemInstruction = '', model = GROQ_MODEL, t
         { role: 'user', content: prompt }
       ],
       model: model,
+      ...(model.startsWith('openai/gpt-oss-') ? { reasoning_effort: 'low' } : {}),
       temperature: 0.1,
       max_tokens: 4000,
     }, { signal: controller.signal });
 
     clearTimeout(timeoutId);
-    return chatCompletion.choices[0]?.message?.content || '';
+    const reply = chatCompletion.choices[0]?.message?.content?.trim();
+    if (!reply) throw new Error('Groq returned an empty reply. Try a shorter request.');
+    return reply;
   } catch (error) {
     clearTimeout(timeoutId);
-    if (error.name === 'AbortError') {
+    if (controller.signal.aborted || error.name === 'AbortError') {
       throw new Error(`Groq API request timed out after ${timeoutMs / 1000} seconds.`);
     }
     console.error('[PatchPilot Server] Groq API Error:', error.message);
@@ -716,7 +719,7 @@ app.post('/api/rag-chat', async (req, res) => {
         reply: `Groq AI is currently offline (GROQ_API_KEY missing). Based on local static analysis of \`${repoName}\`:
 1. Check **Architecture Graph** to review circular dependency paths.
 2. Review **Issue Explorer** for Critical security and performance findings.
-3. Once configured, Groq Llama-3.3-70b will provide interactive context-aware architectural answers.`
+3. Once configured, Groq will provide interactive context-aware architectural answers.`
       });
     }
 
@@ -729,7 +732,7 @@ app.post('/api/rag-chat', async (req, res) => {
 
       keywords.forEach(kw => {
         if (lowerPath.includes(kw)) score += 5;
-        const matches = (lowerContent.match(new RegExp(kw, 'g')) || []).length;
+        const matches = lowerContent.split(kw, 11).length - 1;
         score += Math.min(matches, 10);
       });
 

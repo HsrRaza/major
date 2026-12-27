@@ -34,7 +34,7 @@ async function executeServerlessHandler(req: NextRequest, path: string, bodyText
       platform: 'RefactorAI Code Intelligence Engine',
       environment: process.env.VERCEL ? 'Vercel Serverless' : 'Next.js Integrated Runtime',
       groqConfigured: !!process.env.GROQ_API_KEY,
-      model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+      model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
       nodeVersion: process.version,
       timestamp: new Date().toISOString(),
     });
@@ -176,7 +176,10 @@ async function proxyRequest(req: NextRequest, { params }: { params: Promise<{ pa
       body: bodyBuffer,
       // @ts-ignore
       duplex: 'half',
-      signal: AbortSignal.timeout(4000),
+      // Allow Express to finish its 25s Groq request before falling back.
+      signal: AbortSignal.timeout(
+        ['rag-chat', 'explain-issue', 'propose-refactor'].includes(path) ? 28000 : 4000
+      ),
     });
 
     const responseHeaders = new Headers(response.headers);

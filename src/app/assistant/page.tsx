@@ -48,7 +48,7 @@ function renderMessageContent(text: string) {
 
 export default function AssistantPage() {
   const router = useRouter();
-  const { getActiveRepo, activeRepoId } = useRepoStore();
+  const { getActiveRepo, activeRepoId, setSelectedFilePath } = useRepoStore();
   const { generateProposal } = useRefactorStore();
   const activeRepo = getActiveRepo();
   const [mounted, setMounted] = useState(false);
@@ -121,7 +121,7 @@ export default function AssistantPage() {
         {
           id: `err-${Date.now()}`,
           sender: 'ai',
-          text: `Error connecting to AI engine: ${err.message}. Verify GROQ_API_KEY is configured.`,
+          text: `Error connecting to AI engine: ${err.message}`,
           timestamp: mounted
             ? new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             : 'Now',
@@ -133,6 +133,7 @@ export default function AssistantPage() {
   };
 
   const handleOpenRefactor = (file: string) => {
+    setSelectedFilePath(file);
     const originalCode = activeRepo?.files[file] || '';
     generateProposal({ filePath: file, originalCode });
     router.push(`/refactor/${activeRepoId}`);
@@ -262,7 +263,6 @@ export default function AssistantPage() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask about architecture, complexity, security, or refactoring..."
-            disabled={isSending}
             className="flex-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-4 py-2.5 text-[13px] text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:bg-white focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15"
           />
           <Button type="submit" variant="primary" size="md" isLoading={isSending} disabled={!input.trim()}>

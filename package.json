@@ -4,6 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/prepare-monaco.mjs",
+    "predev:all": "node scripts/prepare-monaco.mjs",
+    "prebuild": "node scripts/prepare-monaco.mjs",
     "dev": "next dev",
     "server": "node server.js",
     "dev:all": "node server.js & next dev",
@@ -28,6 +31,7 @@
     "groq-sdk": "^1.5.0",
     "jszip": "^3.10.2",
     "lucide-react": "^1.31.0",
+    "monaco-editor": "^0.57.0",
     "multer": "^2.5.0",
     "next": "^16.4.3",
     "postcss": "^8.5.32",

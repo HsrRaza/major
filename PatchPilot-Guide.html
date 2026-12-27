@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>PatchPilot | Project presentation and practical guide</title>
+<style>
+@page{margin:19mm}body{font-family:Arial,sans-serif;font-size:10.5pt;color:#203448;max-width:780px;margin:auto}h1{font-size:20pt;color:#123963}h2{font-size:13pt;color:#00766e;margin-bottom:5pt}p,li{line-height:115%;margin-top:4pt;margin-bottom:7pt}pre{background:#eef5fa;padding:10pt;font-size:11pt}.next{page-break-before:always}strong,b{color:#123963}
+</style></head><body>
+<h1>PatchPilot | AI-assisted code refactoring</h1>
+<p><b>01 &nbsp; / &nbsp; Project synopsis for the written record</b></p>
+<h2>Problem statement</h2>
+<p>As software grows, developers often copy logic, add conditions and connect modules in ways that make changes difficult. A program may still pass its tests while containing code that is hard to maintain. Manually locating these problems across many files takes time.</p>
+<h2>Aim</h2>
+<p>To develop a web application that identifies potential code quality problems, explains their impact and helps developers review and test AI-assisted improvements while preserving intended behaviour.</p>
+<h2>Objectives and features</h2>
+<ul>
+<li>Accept a built-in sample, public GitHub repository or ZIP archive.</li>
+<li>Scan source code for long functions, deep nesting, possible hardcoded credentials, repeated logic and other warning signs.</li>
+<li>Rank findings by severity, calculate a health score and display dependencies between files on an interactive graph.</li>
+<li>Let users ask questions about code, request a proposed change, compare versions and export a patch for review.</li>
+<li>Run supported tests and keep a browser history of refactoring activity.</li>
+</ul>
+<h2>Technologies used</h2>
+<p><b>Interface.</b> Next.js and React build the pages. TypeScript describes data structures. Tailwind CSS styles the interface. Monaco displays code and React Flow draws the dependency graph.</p>
+<p><b>Processing.</b> Babel Parser reads code structure. Zustand stores the active repository and findings. Node.js runs server logic. Next.js API routes can use Express or built-in handlers. Groq provides access to a language model.</p>
+<h2>Conclusion</h2>
+<p>PatchPilot brings detection, explanation, code review and testing into one workflow. The sample shows why tests and code analysis complement each other. Passing tests cover specific examples, while inspection can reveal maintenance problems elsewhere. Proposed changes still require human review.</p>
+<h1 style="page-break-before:always">Run it on your laptop</h1>
+<p><b>02 &nbsp; / &nbsp; Practical setup</b></p>
+<h2>1 &nbsp; Open the project</h2>
+<p>Open the folder in VS Code and choose Terminal &gt; New Terminal. The terminal is where you type commands. Run each line separately. Node.js runs JavaScript on your computer and npm manages the packages the project uses.</p>
+<pre>cd /home/hassanraza/ai-code-refactoring-clg-major
+node -v
+npm -v</pre>
+<p>This checkout ran with Node.js v24.3.0. On another computer install Node.js 24 with npm, open the project folder and run <b>npm ci</b> once to install packages from package-lock.json. The current checkout already has dependencies.</p>
+<h2>2 &nbsp; Start the app</h2>
+<pre>npm run dev -- --hostname 127.0.0.1</pre>
+<p>Leave this terminal open. Visit <b>http://127.0.0.1:3000/dashboard</b> in your browser. If the terminal shows another port, use that port. Press <b>Ctrl+C</b> in the terminal to stop. If it is already running, just open the link.</p>
+<p>The local app tries Express on port 3008 first. When it cannot connect, Next.js handles the request itself. For the optional Express server, run <b>npm run server</b> in a second terminal. The dashboard works with the first command alone.</p>
+<h2>3 &nbsp; Check the AI connection</h2>
+<p>Open <b>http://127.0.0.1:3000/api/health</b>. Online means the API responds. groqConfigured means a key is present. A successful proposal confirms the AI call works.</p>
+<p>This checkout already has a .env file. On a fresh copy, create .env from .env.example only if absent. Set GROQ_API_KEY to your own key and restart. The configured model here is openai/gpt-oss-20b. Keep .env off the projector and use sample code for AI requests because code can be sent to Groq.</p>
+<h2>Demo backup</h2>
+<p>If AI fails, continue with the sample scan, graph and Test Lab. Save screenshots before the exam. Export any changes you need before refreshing the browser.</p>
+<h1 style="page-break-before:always">Your three-minute demonstration</h1>
+<p><b>03 &nbsp; / &nbsp; What to click and what to say</b></p>
+<h2>0:00 &nbsp; Introduce the problem</h2>
+<p>“Good morning. My project is PatchPilot, an AI-assisted code review and refactoring tool. Imagine an online shop where checkout works, but changing one discount rule requires understanding a long function. Refactoring means improving the internal structure while keeping the expected result the same.”</p>
+<h2>0:30 &nbsp; Dashboard → Analyze Codebase</h2>
+<p>Select <b>E-Commerce Microservice</b>. The sample loads automatically. Click Analyze Codebase. With default settings the scan found <b>7 files, 10 findings and a health score of 15/100</b>. There were 4 critical, 2 high and 4 medium findings.</p>
+<p>“The tool assigns penalties by severity. This score helps decide where to start reviewing. It does not mean that 85 percent of the code is wrong.”</p>
+<h2>1:00 &nbsp; Issues → Analysis</h2>
+<p>Find <b>src/services/userService.js</b> around line 75. The loop waits for one profile before starting the next. Explain that independent requests could run in small groups. Check ordering, error handling and service limits before changing it.</p>
+<h2>1:30 &nbsp; Architecture</h2>
+<p>Point out the loop between <b>authService.js</b> and <b>userService.js</b>. Each depends on the other. This can make isolated testing difficult. One possible improvement is to move shared logic into a third module that both can use.</p>
+<h2>2:00 &nbsp; Test Lab → Refactoring</h2>
+<p>Run the baseline tests on the trusted sample. The built-in runner passed three order tests covering a promo code, empty items and a negative price. Select <b>orderService.js</b> in Refactoring and click <b>Generate Proposal</b> if AI is available. Compare the original and suggested code. Look for changes to totals or validation rules.</p>
+<h2>2:40 &nbsp; Close the demonstration</h2>
+<p>After reviewing a change, use Apply Refactoring on the sample, rerun tests and analyze again. Report the actual results. “A lower issue count is useful only if the application still behaves correctly. These tests cover orders. We need separate tests for user profiles.”</p>
+<h1 style="page-break-before:always">How it works and viva questions</h1>
+<p><b>04 &nbsp; / &nbsp; Technical revision</b></p>
+<h2>Draw this workflow on the board</h2>
+<p><b>Repository → Parse files → Apply rules → Score and graph → AI proposal → Human review → Apply → Retest and rescan</b></p>
+<p>For example, a checkout function might calculate a discount and print an invoice. Move the discount calculation into a function called calculateDiscount. If a 10% discount on ₹1,000 gave ₹900 before, it should still give ₹900 afterwards. Also test zero discount and invalid inputs.</p>
+<h2>What is static analysis? What is an AST?</h2>
+<p>Static analysis inspects source code without running the target program. An abstract syntax tree (AST) represents instructions as nodes, such as a loop containing a function call. Babel creates this tree for JavaScript and TypeScript. The analyzer visits nodes and also uses text patterns for some checks.</p>
+<h2>How are cycles and complexity detected?</h2>
+<p>Files are nodes and imports are arrows. Depth-first search follows arrows. Reaching a file already on the current path indicates a cycle. Cyclomatic complexity estimates the number of independent paths through code. More decisions usually mean more cases to test.</p>
+<h2>How is the score calculated?</h2>
+<p>Start at 100. Deduct 15 per critical, 7 per high, 3 per medium, 1 per low and 8 per detected cycle. The sample penalty is 60 + 14 + 12 + 8 = 94. The raw result is 6. The minimum displayed score is 15. Weights can be changed in Settings.</p>
+<h2>Where is AI used? Did you train a model?</h2>
+<p>The project uses an existing model through Groq. Rules find issues. AI helps explain them and propose changes. Chat uses keyword matching to retrieve relevant code and includes it with the question. This is retrieval-augmented generation (RAG).</p>
+<h2>Where is data stored? What could improve?</h2>
+<p>Zustand holds the working files in memory. History uses browser local storage. Applying a change updates the working copy. It does not push to GitHub. Future work could add shared database storage, more language parsers and broader test coverage.</p>
+<p><b>Code to show:</b> src/services/staticAnalyzer.ts for rules, src/stores/repoStore.ts for scanning, src/services/serverlessApi.ts for AI and src/services/vmTestRunner.ts for tests.</p>
+</body></html>

@@ -128,7 +128,7 @@ export function FindingInspectorModal({ issue, onClose }: FindingInspectorModalP
             {isLoading && (
               <span className="flex items-center gap-1.5 text-xs text-[#4F46E5] font-mono">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                Querying Llama-3.3-70b...
+                Querying Groq...
               </span>
             )}
           </div>
